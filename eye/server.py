@@ -14,10 +14,7 @@ Messages, as JSON:
               journey (where the visit is, often), oracle {text} (a new line, as it's said),
               reel_face (how far the face has formed, and its desire),
               tile (one tile of the face, as it's released),
-              word {text, desire, clip, muted} (the face speaking, as it starts), swipe (each one detected),
-              profile (what the system has learned this visit: eye/profile.py), like {source, reel, likes},
-              unlike {likes}, like_capture {like, reel, category, confidence, runner_up, runner_up_confidence, thumb}
-              (a like's capture, classified); status also carries health (every part's state, for the operator panel)
+              word {text, desire, clip, muted} (the face speaking, as it starts), swipe (each one detected)
   from pages: watch {cameras}, setup {setup}, refresh_devices,
               open_screen {id}, close_screen {id}, lock_zone, unlock_zone,
               set_zone {zone: four [x, y] corners as fractions of the picture},
@@ -28,11 +25,7 @@ Messages, as JSON:
               reelface_reset (the face back to nothing, the visit goes on),
               reelface_scrub {reels or null}, reelface_test_reels {count},
               reelface_intensity {value 0-1, or null to follow the session},
-              speech_pause {paused}, speech_mute {muted},
-              like {source: test, key...} (a like, on the reel on the phone's screen), unlike {source},
-              face_health {tracking: ready/starting/failed, picture, face} (a reel face screen, every few seconds),
-              set_like_button {point: [x, y] as fractions of the camera picture} (where the phone's like button is),
-              clear_like_button; reelface_test_reels also takes {category} (test reels already in that category)
+              speech_pause {paused}, speech_mute {muted}
 Camera pictures go to pages as binary: one byte for the camera's name's
 length, the name, then a JPEG. The detection view is sent the same way, as
 "@detection", and the face camera as "@face". Nothing from the face camera
@@ -42,7 +35,6 @@ is ever kept.
 from __future__ import annotations
 
 import asyncio
-import base64
 import json
 import mimetypes
 import os
@@ -61,11 +53,8 @@ import numpy as np
 import segno
 from aiohttp import WSMsgType, web
 
-from . import cameras, health, look, monitors, privacy, settings
-from .classifier import Classifier
-from .hearts import point_on_screen
+from . import cameras, look, monitors, settings
 from .journey import Journey
-from .profile import Profile
 from .reel_face import PlanJob, ReelFace
 from .reel_sampler import ReelRecord, ReelSampler
 from .watcher import DETECTION_VIEW, SwipeWatcher
@@ -73,7 +62,6 @@ from .watcher import DETECTION_VIEW, SwipeWatcher
 UPDATES_PER_SECOND = 10
 FACE_VIEW = "@face"
 FACE_REPORT_SECONDS = 2  # a page's "I see a face" holds this long without another
-HEALTH_REPORT_SECONDS = 6  # a reel face screen's report on its face camera and tracking holds this long
 MOVEMENT_REPORT_SECONDS = 3  # ...and its "I see movement"
 HOTSPOT_ADDRESS = "192.168.137.1"  # this computer, when it runs Windows' mobile hotspot
 STILL_MOST_BYTES = 8 * 1024 * 1024
@@ -113,8 +101,6 @@ class Client:
         self.ws = ws
         self.watching: set[str] = set()
         self.face_seen_at = -1e9  # when this page last said it sees a face
-        self.face_health: dict | None = None  # ...and how its face camera and tracking are doing
-        self.face_health_at = -1e9
         self.movement_seen_at = -1e9  # ...or movement
         self._messages: list[str] = []
         self._frames: dict[str, bytes] = {}
@@ -153,12 +139,7 @@ class Eye:
         self.setup = settings.load_setup() or settings.default_setup(self.devices, self.camera_settings["default_device"])
         self.hub = cameras.CameraHub(self.camera_settings)
         self.journey = Journey(config["journey"], self._broadcast)
-        self.reel_face = ReelFace(config["reel_face"], config.get("category_looks"))
-        self.profile = Profile(config["profile"])
-        self.classifier = Classifier(config["classifier"])
-        self.reel_face.describe = self._describe_reel
-        self.reel_face.shares = lambda: look.shares(self.profile.category_weights())
-        self._classifying = asyncio.Lock()
+        self.reel_face = ReelFace(config["reel_face"])
         self._visit_seen = self.journey.visits
         self._stage_seen = self.journey.stage
         self.sampler: ReelSampler | None = None
@@ -175,14 +156,11 @@ class Eye:
     async def start(self, app: web.Application) -> None:
         self._sync_cameras()
         loop = asyncio.get_running_loop()
-        self._loop = loop
         self.sampler = ReelSampler(self.config["reel_face"], self.config["detection"]["rotate"],
-                                   lambda reel: loop.call_soon_threadsafe(self._on_reel, reel), self.config["capture"])
+                                   lambda reel: loop.call_soon_threadsafe(self._on_reel, reel))
         self.sampler.start()
-        self.watcher = SwipeWatcher(self.hub, self.config["detection"], self._on_detection, loop, self.sampler,
-                                    self.config["hearts"], self.config["detection"]["rotate"])
+        self.watcher = SwipeWatcher(self.hub, self.config["detection"], self._on_detection, loop, self.sampler)
         self._watch_detection_camera()
-        self.watcher.like_button(self.setup.get("like_button"))
         self.watcher.start()
         self._tasks = [asyncio.create_task(self._pump_frames()), asyncio.create_task(self._pump_status()),
                        asyncio.create_task(self._pump_journey())]
@@ -221,9 +199,6 @@ class Eye:
         client.send_json({"type": "hello", "setup": self.setup, "devices": self.devices,
                           "monitors": self.monitors, "status": self._status(),
                           "journey": self.journey.snapshot(time.monotonic()), "reel_face": self.reel_face.message(),
-                          "profile": self.profile.message(),
-                          "categories": [entry["name"] for entry in self.config["classifier"]["categories"]],
-                          "like_keys": self.config["profile"]["like_keys"],
                           "still": self._still_message(),
                           "look_settings": look.described()})
         for tile in self.reel_face.shown_tiles():
@@ -293,9 +268,7 @@ class Eye:
             self._broadcast(self.reel_face.message())
         elif kind == "reelface_reset":
             self.reel_face.reset_copy()
-            self.profile.clear_reels()
             self._broadcast(self.reel_face.message())
-            self._broadcast(self.profile.message())
         elif kind in ("speech_pause", "speech_mute"):
             if kind == "speech_pause":
                 self.reel_face.speech_paused = bool(message.get("paused"))
@@ -304,47 +277,9 @@ class Eye:
             self._broadcast(self.reel_face.message())
         elif kind == "reelface_test_reels":
             self.journey.begin_watching(t)
-            added = self.reel_face.add_test_reels(int(message.get("count", 1)), t) if self.journey.stage == "forming" else []
-            if not added:
+            if not (self.journey.stage == "forming" and self.reel_face.add_test_reels(int(message.get("count", 1)), t)):
                 client.send_json({"type": "notice", "text": "Test reels count once the oracle has asked to watch some: wait for it to ask for the phone, then press Phone placed."})
-            category = message.get("category")
-            names = [entry["name"] for entry in self.config["classifier"]["categories"]]
-            for reel in added:
-                self.profile.add_reel(reel.number, "test", reel.started, reel.watched, len(reel.stills))
-                if category in names:
-                    self.profile.classify(reel.number, self._test_verdict(category, names), "test")
-                else:
-                    self._classify_reel_soon(reel)
-                if message.get("liked"):
-                    self.profile.like(t, "test", on_screen=False)  # a liked test reel (no capture: its category is the operator's)
             self._broadcast(self.reel_face.message())
-            self._broadcast(self.profile.message())
-        elif kind == "like":
-            self._like(str(message.get("source") or "test"), t, client)
-        elif kind == "unlike":
-            if self.journey.counting and self.profile.unlike():
-                self._broadcast({"type": "unlike", "likes": len(self.profile.likes)})
-                self._broadcast(self.profile.message())
-        elif kind in ("set_like_button", "clear_like_button"):
-            button = None
-            if kind == "set_like_button":
-                point = message.get("point")
-                quad = self.watcher.detector.quad if self.watcher.detector.present else None
-                try:
-                    button = point_on_screen((float(point[0]), float(point[1])), self.watcher.frame_size, quad,
-                                             self.config["detection"]["rotate"]) if quad is not None else None
-                except (TypeError, ValueError, IndexError):
-                    button = None
-                if button is None:
-                    client.send_json({"type": "notice", "text": "Click the like button on the phone's screen, with the phone found (its outline green) on the Detection view."})
-                    return
-            self.setup["like_button"] = button
-            self.watcher.like_button(button)
-            self._save_soon()
-            self._broadcast({"type": "setup", "setup": self.setup})
-        elif kind == "face_health":
-            client.face_health = {key: message.get(key) for key in ("tracking", "picture", "face")}
-            client.face_health_at = t
         elif kind == "climax_now":
             if self.journey.stage == "forming" and self.reel_face.shown:
                 self._begin_climax(t)
@@ -366,30 +301,9 @@ class Eye:
 
     def _status(self) -> dict:
         open_screens = [screen_id for screen_id, window in self.windows.items() if window.poll() is None]
-        cameras_info = self.hub.info()
-        detection = self.watcher.info() if self.watcher else None
-        face, feed = self._face_feed()
-        return {"type": "status", "cameras": cameras_info, "open_screens": open_screens,
-                "detection": detection, "phone_override": self.journey.phone_override,
-                "health": health.parts(
-                    eye="python", detection_camera=self.setup.get("detection_camera") or "",
-                    camera=cameras_info.get(self.setup.get("detection_camera") or ""), detection=detection,
-                    face_feed=feed, face_camera=cameras_info.get(face) if feed == "camera" else None,
-                    face_reports=self._face_reports(), like_sources=self.config["profile"]["like_sources"],
-                    like_button=bool(self.setup.get("like_button")), classifier=self.classifier.info(),
-                    clips=self._clips_found(), clips_wanted=len(self._clip_names()))}
-
-    def _face_reports(self) -> list[dict]:
-        """What the open reel face screens last said about their face camera and tracking."""
-        t = time.monotonic()
-        return [client.face_health for client in self.clients
-                if client.face_health and t - client.face_health_at < HEALTH_REPORT_SECONDS]
-
-    def _clip_names(self) -> list[str]:
-        return sorted({word for band in self.config["reel_face"]["voice"]["words"] for word in band} | {"scream"})
-
-    def _clips_found(self) -> int:
-        return sum(1 for word in self._clip_names() if self.reel_face.clip_for(word))
+        return {"type": "status", "cameras": self.hub.info(), "open_screens": open_screens,
+                "detection": self.watcher.info() if self.watcher else None,
+                "phone_override": self.journey.phone_override}
 
     # The cameras
 
@@ -433,114 +347,14 @@ class Eye:
         if event["type"] == "phone":
             self.journey.on_phone(event["present"], event["t"])
         elif event["type"] == "swipe":
-            if self.journey.counting:
-                self.profile.on_swipe(event)
             self._broadcast(event)  # every detected swipe, for testing and tuning
-        elif event["type"] == "like":
-            self._like("heart", event["t"])
-        elif event["type"] == "unlike" and self.config["profile"]["like_sources"].get("heart"):
-            if self.journey.counting and self.profile.unlike():
-                self._broadcast({"type": "unlike", "likes": len(self.profile.likes)})
-                self._broadcast(self.profile.message())
 
     def _on_reel(self, reel: ReelRecord) -> None:
         """A reel was watched long enough (from the sampler's thread, via the loop).
         It counts only once the phone is on the platform."""
         self.journey.begin_watching(time.monotonic())  # the oracle asked, and here's the first
         if self.journey.counting and self.reel_face.add_reel(reel):
-            self.profile.add_reel(reel.number, "phone", reel.started, reel.watched, len(reel.stills))
-            self._classify_reel_soon(reel)
             self._broadcast(self.reel_face.message())
-            self._broadcast(self.profile.message())
-
-    def _like(self, source: str, t: float, client: Client | None = None) -> None:
-        """A like, from any source (config.yaml, profile.like_sources; the operator's test likes always work).
-        It lands on the reel on the phone's screen if the tracker sees the phone, otherwise on the last reel counted."""
-        if source != "test" and not self.config["profile"]["like_sources"].get(source, False):
-            return
-        problem = None
-        if not self.journey.counting:
-            problem = "Likes count once reels do: wait for the oracle to ask for reels, then watch one (or press +1 reel)."
-        else:
-            on_screen = self.journey.phone and self.journey.phone_override is None
-            like = self.profile.like(t, source, on_screen)
-            if like is None:
-                problem = "Nothing to like yet: watch a reel first (or press +1 reel)."
-            else:
-                self._broadcast({"type": "like", "source": source, "reel": like.reel, "likes": len(self.profile.likes)})
-                self._broadcast(self.profile.message())
-                self._capture_soon(like.number, like.reel, t)
-        if problem and client is not None and source == "test":
-            client.send_json({"type": "notice", "text": problem})
-
-    # Captures and the classifier: on worker threads, one picture at a time, and
-    # dropped if the visit they belong to ended meanwhile.
-
-    def _capture_soon(self, number: int, reel_number: int | None, t: float) -> None:
-        """A like's capture: from the sampler's buffer for the reel on screen, or, for a like on the
-        last reel counted (no phone tracked: test reels), from that reel's own middle still."""
-        visit = self.profile.visit
-        if reel_number is None:
-            def done(image: np.ndarray | None) -> None:
-                self._loop.call_soon_threadsafe(lambda: asyncio.create_task(self._classify_capture(number, visit, image)))
-            self.sampler.capture(t, done)
-            return
-        reel = next((reel for reel in self.reel_face.reels if reel.number == reel_number), None)
-        image = self._private_still(reel) if reel else None
-        asyncio.create_task(self._classify_capture(number, visit, image))
-
-    def _private_still(self, reel: ReelRecord) -> np.ndarray | None:
-        if not reel.stills:
-            return None
-        still = cv2.imdecode(np.frombuffer(reel.stills[len(reel.stills) // 2], np.uint8), cv2.IMREAD_COLOR)
-        return privacy.private(still, self.config["capture"]) if still is not None else None
-
-    async def _classify(self, image: np.ndarray) -> dict:
-        async with self._classifying:
-            return await asyncio.to_thread(self.classifier.classify, image)
-
-    async def _classify_capture(self, number: int, visit: int, image: np.ndarray | None) -> None:
-        if image is None or visit != self.profile.visit:
-            return
-        verdict = await self._classify(image)
-        thumb = base64.b64encode(privacy.thumbnail(image, self.config["capture"]["thumbnail_width"])).decode()
-        if visit != self.profile.visit:
-            return  # the visit ended while it was being looked at: nothing of it is kept
-        like = self.profile.captured(number, verdict, thumb)
-        if like:
-            self._broadcast({"type": "like_capture", "like": like.number, **Profile.like_message(like)})
-            self._broadcast(self.profile.message())
-
-    def _classify_reel_soon(self, reel: ReelRecord) -> None:
-        asyncio.create_task(self._classify_reel(reel.number, self.profile.visit, reel))
-
-    async def _classify_reel(self, number: int, visit: int, reel: ReelRecord) -> None:
-        image = await asyncio.to_thread(self._private_still, reel)
-        if image is None or visit != self.profile.visit:
-            return
-        verdict = await self._classify(image)
-        if visit == self.profile.visit and self.profile.classify(number, verdict, "reel"):
-            self._broadcast(self.profile.message())
-
-    def _describe_reel(self, number: int) -> dict:
-        """What's known of a reel, for cutting it: its category, whether it was liked, and whether
-        that's settled (classified, and any like's capture classified too, as that has the last word)."""
-        entry = self.profile._entry(number)
-        if entry is None:
-            return {"known": True}  # not in the profile (the visit's reels were cleared): no category
-        waiting = any(like.reel == number and not like.captured for like in self.profile.likes)
-        broken = self.classifier.info().get("state") in ("off", "failed")
-        known = broken or (entry.category_from is not None and (entry.category_from == "test" or not waiting))
-        return {"category": entry.category, "liked": entry.likes > 0, "known": known}
-
-    def _test_verdict(self, category: str, names: list[str]) -> dict:
-        """The operator's test category: as if the classifier had said so, with an ordinary confidence."""
-        random = self.reel_face._random
-        others = [name for name in names if name != category]
-        confidence = round(float(random.uniform(0.32, 0.9)), 3)
-        runner_up = others[int(random.integers(len(others)))] if others else None
-        return {"category": category, "guess": category, "confidence": confidence, "runner_up": runner_up,
-                "runner_up_confidence": round(float(random.uniform(0.02, min(confidence, 1 - confidence))), 3)}
 
     def _follow_visit(self, t: float) -> None:
         """Wipes the reel face when a visit starts or ends (visits are counted,
@@ -550,11 +364,9 @@ class Eye:
         if self.journey.visits != self._visit_seen:
             self._visit_seen = self.journey.visits
             self.reel_face.begin()
-            self.profile.begin()
             changed = True
         elif self.journey.stage in ("empty", "ended") and self.reel_face.on:
             self.reel_face.end()
-            self.profile.end()
             changed = True
         if self.journey.stage != self._stage_seen:
             if self.journey.stage == "asking":
@@ -563,7 +375,6 @@ class Eye:
         if changed:
             self.sampler.reset()
             self._broadcast(self.reel_face.message())
-            self._broadcast(self.profile.message())
 
     def _begin_climax(self, t: float) -> None:
         self.journey.begin_climax(t)
@@ -642,7 +453,7 @@ class Eye:
             self.journey.tick(t)
             self._follow_visit(t)
             self._drop_old_still(t)
-            job = self.reel_face.next_to_plan(t)
+            job = self.reel_face.next_to_plan()
             if job:
                 asyncio.create_task(self._plan(job))
             tiles = self.reel_face.tick(t)
@@ -789,8 +600,6 @@ def run(port: int | None = None, open_editor: bool = False, open_screens: bool =
     mimetypes.add_type("text/javascript", ".mjs")
     mimetypes.add_type("application/wasm", ".wasm")
     app.router.add_static("/vendor", WEB / "vendor")
-    # The test face clip (reel_face.test_face_clip), for pages opened here with ?local, which play it themselves.
-    app.router.add_static("/web/assets", WEB / "assets")
     # Recorded words for the face to speak (reel_face.voice.clips), if any.
     voice = settings.ROOT / config["reel_face"]["voice"]["clips"]
     voice.mkdir(exist_ok=True)

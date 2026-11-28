@@ -2,9 +2,8 @@
 // which camera each source shows and which monitor each screen opens on.
 // Every change goes to the eye, which saves it to setup.json and passes it
 // straight on to the open screens. It also runs the exhibit by hand: the
-// journey (phone placed, reset), the reel face (test reels, test likes,
-// history, intensity), the health of every part, and what the system has
-// learned this visit. The left panel's tabs split it: Screens, Visit, Cameras.
+// journey (phone placed, reset) and the reel face (test reels, history,
+// intensity). The left panel's tabs split it: Screens, Visit, Cameras.
 
 import { startBackdrop } from './backdrop.js';
 import { connect } from './link.js';
@@ -34,7 +33,6 @@ const state = {
   setup: null, devices: [], monitors: [], cameras: {}, openScreens: [], screenId: null, itemId: null,
   detection: null, phoneOverride: null,
   corners: null, // while clicking the phone's corners: the ones clicked so far
-  pickingLikeButton: false, // while clicking the phone's like button
 };
 const CORNER_NAMES = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
 const history = [];
@@ -71,9 +69,6 @@ $('#journey-reset').onclick = () => link.send({ type: 'reset' });
 $('#reelface-test-1').onclick = () => link.send({ type: 'reelface_test_reels', count: 1 });
 $('#reelface-test-5').onclick = () => link.send({ type: 'reelface_test_reels', count: 5 });
 $('#reelface-reset').onclick = () => link.send({ type: 'reelface_reset' });
-$('#test-like').onclick = () => link.send({ type: 'like', source: 'test' });
-$('#test-unlike').onclick = () => link.send({ type: 'unlike', source: 'test' });
-$('#test-category').onclick = () => link.send({ type: 'reelface_test_reels', count: 1, category: $('#test-category-name').value });
 $('#reelface-history').oninput = (event) => link.send({ type: 'reelface_scrub', reels: Number(event.target.value) });
 $('#reelface-live').onclick = () => link.send({ type: 'reelface_scrub', reels: null });
 $('#reelface-intensity').oninput = (event) => link.send({ type: 'reelface_intensity', value: Number(event.target.value) / 100 });
@@ -105,18 +100,7 @@ function onMessage(message) {
       receiveSetup(message.setup);
       showJourney(message.journey);
       showReelFace(message.reel_face);
-      showProfile(message.profile);
-      showCategories(message.categories);
       stage.still(message.still);
-      break;
-    case 'profile':
-      showProfile(message);
-      break;
-    case 'like':
-      toast(message.reel === null ? `Liked (${message.source}): the reel on the phone now.` : `Liked (${message.source}): reel ${message.reel}.`);
-      break;
-    case 'like_capture':
-      toast(`Like ${message.like} captured: ${message.category}, ${Math.round(100 * (message.confidence ?? 0))}% sure.`);
       break;
     case 'journey':
       showJourney(message);
@@ -213,58 +197,7 @@ function showReelFace(info) {
   $('#speech-mute').textContent = info.muted ? 'Unmute' : 'Mute';
 }
 
-// What the system has learned this visit (eye/profile.py): likes, swipes back, skips, and each category's weight.
-function showProfile(profile) {
-  if (!profile) return;
-  const pending = profile.pending_likes ? [el('small', { textContent: ` (${profile.pending_likes} on screen)` })] : [];
-  $('#profile-likes').replaceChildren(String(profile.likes), ...pending);
-  $('#profile-back').textContent = String(profile.back);
-  $('#profile-skipped').textContent = String(profile.skipped);
-  const weights = Object.entries(profile.weights ?? {});
-  const heaviest = Math.max(1, ...weights.map(([, weight]) => weight));
-  $('#profile-weights').replaceChildren(...weights.map(([category, weight]) => el('li', {},
-    el('span', { textContent: category }),
-    el('span', { className: 'bar', style: `width: ${Math.max(2, (100 * Math.max(0, weight)) / heaviest)}%` }),
-    el('span', { className: 'value', textContent: weight.toFixed(1) }))));
-  // The likes, each with its capture's tiny thumbnail, its category, how sure, and the runner-up.
-  $('#profile-liked').replaceChildren(...(profile.liked ?? []).slice().reverse().map((like) => el('li', {},
-    like.thumb ? el('img', { src: `data:image/jpeg;base64,${like.thumb}`, alt: '' }) : el('span', { className: 'no-thumb' }),
-    el('span', { className: 'what' },
-      el('strong', { textContent: like.captured ? like.category : 'capturing…' }),
-      el('small', { textContent: like.captured
-        ? `${Math.round(100 * like.confidence)}% · then ${like.runner_up ?? '-'} ${Math.round(100 * (like.runner_up_confidence ?? 0))}%`
-        : '' })),
-    el('span', { className: 'value', textContent: `${like.source} · ${like.reel === null ? 'on screen' : `reel ${like.reel}`}` }))));
-  const held = profile.held ?? {};
-  $('#profile-readout').textContent = profile.on
-    ? `${profile.reels} reels (${profile.liked_reels} liked, ${profile.revisits} came back to), ${profile.watched} s · held in memory: ${held.stills ?? 0} stills, ${held.captures ?? 0} captures`
-    : 'No visit yet.';
-}
-
-// The classifier's categories, for the test category button.
-function showCategories(categories) {
-  if (!categories?.length) return;
-  const select = $('#test-category-name');
-  const chosen = select.value;
-  select.replaceChildren(...categories.map((name) => el('option', { value: name, textContent: name })));
-  if (categories.includes(chosen)) select.value = chosen;
-}
-
-// Every part of the exhibit, green, amber, red or grey (eye/health.py).
-function showHealth(parts) {
-  if (!parts) return;
-  $('#health').replaceChildren(...parts.map((part) => el('li', { title: `${part.name}: ${part.detail}` },
-    el('span', { className: `dot ${part.state === 'off' ? '' : part.state}` }),
-    el('span', { textContent: part.name }),
-    el('span', { className: 'detail', textContent: part.detail }))));
-  const worst = parts.some((part) => part.state === 'bad') ? 'bad' : parts.some((part) => part.state === 'warn') ? 'warn' : 'ok';
-  const problems = parts.filter((part) => part.state === 'bad').length;
-  $('#health-summary').replaceChildren(el('span', { className: `dot ${worst}` }),
-    el('span', { textContent: worst === 'ok' ? 'all well' : worst === 'warn' ? 'check amber' : `${problems} not working` }));
-}
-
 function applyStatus(status) {
-  showHealth(status.health);
   const openChanged = status.open_screens.join() !== state.openScreens.join();
   state.cameras = status.cameras;
   state.openScreens = status.open_screens;
@@ -499,18 +432,12 @@ function renderDetection() {
       state.corners
         ? button(`Cancel (${state.corners.length}/4)`, stopCorners, 'small')
         : button('Click the phone\'s corners', startCorners, 'small'),
-      state.pickingLikeButton
-        ? button('Cancel', stopLikeButton, 'small')
-        : button(setup.like_button ? 'Move the like button' : 'Click the like button', startLikeButton, 'small'),
-      setup.like_button ? button('Forget it', () => link.send({ type: 'clear_like_button' }), 'small ghost') : '',
       // Recording footage writes files, which only the Python eye can.
       link.local ? '' : Object.assign(button('', () => link.send({ type: 'record', on: !isRecording() }), 'small'),
         { id: 'record-footage', title: 'Saves the camera and the detection view to footage/live-tests (your own tests only)' })),
     el('p', {
       className: 'note',
-      textContent: state.pickingLikeButton
-        ? 'Click the heart on the reel\'s right-hand rail, on a Detection view, with the phone found (outline green). A like is the heart turning red there.'
-        : state.corners
+      textContent: state.corners
         ? `Click the phone screen's ${CORNER_NAMES[state.corners.length]} corner on a Detection view, as the phone sees it (its top is where the reels scroll to).`
         : locked
           ? 'The phone screen\'s corners are fixed. Unlock to find the phone again.'
@@ -543,9 +470,6 @@ function updateDetectionStatus() {
         : detection.present ? 'phone: IN' : detection.found ? 'phone: outline found, not lit' : 'phone: not found',
     `swipes seen: ${detection.swipes}`,
     last ? `last: ${last.direction}${last.dwell === null ? '' : ` after ${last.dwell.toFixed(1)} s`}, ${last.speed} screens/s` : '',
-    detection.like_button
-      ? `like button: ${detection.heart ?? 'not read yet'} (${Math.round(100 * (detection.heart_red ?? 0))}% red), ${detection.heart_likes} likes seen`
-      : 'like button: not set (Click the like button)',
   ].filter(Boolean).join('\n');
 }
 
@@ -755,7 +679,6 @@ function startCorners() {
     toast('Pick a screen with a Detection view first, like Operator.');
     return;
   }
-  state.pickingLikeButton = false;
   state.corners = [];
   renderDetection();
   drawOverlay();
@@ -767,40 +690,13 @@ function stopCorners() {
   drawOverlay();
 }
 
-// Clicking the phone's like button on a detection view: the eye works out where that is on the straightened screen.
-function startLikeButton() {
-  if (!currentScreen()?.items.some((item) => item.type === 'detection' && stage.isShown(item))) {
-    toast('Pick a screen with a Detection view first, like Operator.');
-    return;
-  }
-  state.corners = null;
-  state.pickingLikeButton = true;
-  renderDetection();
-  drawOverlay();
-}
-
-function stopLikeButton() {
-  state.pickingLikeButton = false;
-  renderDetection();
-  drawOverlay();
-}
-
-function clickLikeButton(point) {
-  const fraction = detectionFraction(point);
-  if (!fraction) return;
-  link.send({ type: 'set_like_button', point: fraction });
-  toast('Like button set: the square on the Detection view turns red when it reads a like.');
-  stopLikeButton();
-}
-
-// Where a click on the preview falls on a Detection view's camera picture, as fractions of it (or null, with a note why).
-function detectionFraction(point) {
+function clickCorner(point) {
   const item = [...currentScreen().items].reverse().find((candidate) => candidate.type === 'detection' && stage.isShown(candidate)
     && point.x >= candidate.x && point.x <= candidate.x + candidate.w && point.y >= candidate.y && point.y <= candidate.y + candidate.h);
   const picture = stage.feeds.get(DETECTION_VIEW);
   if (!item || !picture) {
     toast(item ? 'Waiting for the detection view\'s picture.' : 'Click on a Detection view.');
-    return null;
+    return;
   }
   // The picture is drawn to fit inside the source, like "contain".
   const scale = Math.min(item.w / picture.width, item.h / picture.height);
@@ -809,14 +705,8 @@ function detectionFraction(point) {
   const fraction = [(point.x - left) / (picture.width * scale), (point.y - top) / (picture.height * scale)];
   if (fraction.some((value) => value < 0 || value > 1)) {
     toast('Click on the camera picture itself.');
-    return null;
+    return;
   }
-  return fraction;
-}
-
-function clickCorner(point) {
-  const fraction = detectionFraction(point);
-  if (!fraction) return;
   state.corners.push({ point, fraction });
   if (state.corners.length === 4) {
     link.send({ type: 'set_zone', zone: state.corners.map((corner) => corner.fraction) });
@@ -835,10 +725,6 @@ overlay.addEventListener('pointerdown', (event) => {
   const point = toScreenPoint(event);
   if (state.corners) {
     clickCorner(point);
-    return;
-  }
-  if (state.pickingLikeButton) {
-    clickLikeButton(point);
     return;
   }
   const handle = event.target.dataset.handle;
@@ -996,7 +882,7 @@ function drawOverlay(guides = []) {
     }
     overlay.append(box);
   }
-  overlay.classList.toggle('picking', Boolean(state.corners) || state.pickingLikeButton);
+  overlay.classList.toggle('picking', Boolean(state.corners));
   (state.corners ?? []).forEach(({ point }, index) => {
     const mark = el('div', { className: 'corner-mark', textContent: index + 1 });
     Object.assign(mark.style, { left: `${point.x}px`, top: `${point.y}px` });
@@ -1018,7 +904,6 @@ addEventListener('keydown', (event) => {
     undo();
     return;
   }
-  if (event.key === 'Escape' && state.pickingLikeButton) stopLikeButton();
   if (event.key === 'Escape' && state.corners) {
     stopCorners();
     return;
