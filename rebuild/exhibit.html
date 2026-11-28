@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Life Greybox</title>
+<link rel="stylesheet" href="greybox.css">
+</head>
+<body>
+<main id="screen"></main>
+<aside id="sim" hidden></aside>
+<script type="module">
+import { Bus } from './js/bus.js';
+import { Visit } from './js/visit.js';
+import { Screen } from './js/screen.js';
+import { mountSim } from './js/sim.js';
+
+// Sim clock: holds can run faster, but tasks always run in real time.
+let t = 0, last = performance.now(), speed = 1;
+const bus = new Bus();
+const visit = new Visit(bus, () => t);
+const screen = new Screen(document.getElementById('screen'), bus);
+screen.onStage(visit.snapshot());
+setInterval(() => {
+  const now = performance.now();
+  t += ((now - last) / 1000) * (visit.stage === 'task' ? 1 : speed);
+  last = now; visit.tick();
+}, 100);
+
+// Arcade buttons arrive as keys from the USB encoder: S is STOP, L is LIKE.
+addEventListener('keydown', (e) => { if (e.key === 's' || e.key === 'S') bus.emit('stop'); });
+
+if (new URLSearchParams(location.search).has('sim')) {
+  const panel = document.getElementById('sim');
+  panel.hidden = false; document.body.classList.add('with-sim');
+  mountSim(panel, bus, visit, { screen, setSpeed: (v) => { speed = v; } });
+} else {
+  addEventListener('keydown', (e) => { if (e.key === 'l' || e.key === 'L') bus.emit('reel.liked', {}); });
+}
+window.reel = { bus, visit };
+</script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+/* Grey boxes only. Look comes last (look.json, visual phase). */
+:root { --bg: #1b1b1b; --box: #3a3a3a; --line: #5a5a5a; --ink: #d8d8d8; --dim: #8a8a8a; --mark: #e0e0e0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; display: grid; min-height: 100vh; }
+body.with-sim { grid-template-columns: 1fr 340px; }
+button, select { font: inherit; background: var(--box); color: var(--ink); border: 1px solid var(--line); padding: 6px 10px; cursor: pointer; }
+button:hover { border-color: var(--ink); }
+.hidden { display: none !important; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.box { background: var(--box); border: 1px dashed var(--line); display: grid; place-items: center; color: var(--dim); text-align: center; }
+
+#screen { position: relative; display: grid; gap: 16px; padding: 24px; align-content: start; justify-items: center; }
+.stage-tag { justify-self: start; color: var(--dim); letter-spacing: .15em; font-size: 12px; }
+.face { position: relative; height: 46vh; aspect-ratio: 3/4; max-width: 90%; }
+#screen[data-stage="task"] .face, #screen[data-stage="receipt"] .face { height: 26vh; }
+.pane { position: absolute; inset: 0 0 32px; padding: 10px; display: flex; text-align: left; font-size: 12px; border: 1px dashed var(--line); color: var(--dim); }
+.pane.you { background: #2c2c2c; }
+.pane.template { background: #5c5c5c; color: #222; opacity: .15; align-items: flex-end; justify-content: flex-end; text-align: right; }
+.blend { position: absolute; left: -70px; right: -70px; bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+.meter { flex: 1; height: 6px; background: var(--box); }
+.meter i { display: block; height: 100%; width: 0; background: var(--mark); transition: width .6s; }
+.guess { text-align: center; }
+.ladder { display: flex; gap: 4px; }
+.ladder span { padding: 4px 10px; border: 1px solid var(--line); color: var(--dim); }
+.ladder span.on { background: var(--mark); color: #111; }
+.ladder span.near { border-style: dashed; border-color: var(--mark); }
+.gwhy { color: var(--dim); }
+.caption { font-size: 22px; text-align: center; max-width: 32ch; min-height: 2.8em; margin: 0; }
+.task, .receipt { width: min(520px, 90%); border: 1px solid var(--line); padding: 14px; background: #222; }
+.task-head { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.task-slot { display: grid; gap: 10px; justify-items: center; }
+.trio { display: flex; gap: 10px; }
+.face.box, .box.face { width: 110px; height: 140px; position: static; }
+.box.on { border: 2px solid var(--mark); color: var(--ink); }
+.box.stamped { background: var(--mark); color: #111; }
+.box.struck { text-decoration: line-through; opacity: .5; }
+.still, .ad, .cue, .frames { width: 100%; height: 160px; font-size: 20px; }
+.bar { width: 100%; height: 8px; background: var(--box); }
+.bar i { display: block; height: 100%; width: 0; background: var(--mark); }
+.grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; width: 100%; }
+.mini { height: 40px; }
+.flicker { animation: flicker .2s 6 steps(2); }
+@keyframes flicker { 50% { opacity: .3; } }
+.note { color: var(--dim); margin: 0; text-align: center; }
+.receipt { display: grid; gap: 4px; letter-spacing: .04em; }
+#screen[data-stage="idle"] .caption, #screen[data-stage="reset"] .caption { margin-top: 30vh; }
+
+#sim { border-left: 1px solid var(--line); padding: 12px 14px; overflow-y: auto; max-height: 100vh; font-size: 13px; background: #151515; }
+#sim h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+#sim section { padding: 8px 0; border-top: 1px solid #2a2a2a; }
+#sim section > b { display: block; margin-bottom: 4px; }
+#sim .reel { display: flex; gap: 10px; margin-top: 6px; padding: 8px; background: var(--box); }
+#sim .reel .secs { margin-left: auto; color: var(--dim); }
+#sim .log { margin: 6px 0 0; padding: 0; list-style: none; word-break: break-all; color: var(--dim); max-height: 220px; overflow: auto; }
+#sim label { margin-right: 12px; }
+@media (max-width: 800px) { body.with-sim { grid-template-columns: 1fr; } #sim { border-left: 0; border-top: 1px solid var(--line); max-height: none; } }
