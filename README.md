@@ -21,6 +21,11 @@ phone camera ─▶ the phone on the platform          face camera ─▶ the pa
         reel_sampler.py stills of each reel as it plays (its own thread)
         journey.py      the visit: a face seen, the oracle, the phone placed, the face forming
         reel_face.py    the reels counted, their tiles released one by one, desire, the words
+        profile.py      the visit profile: each reel's dwell, likes, swipes back, category; weights per category
+        hearts.py       a like seen on the phone's screen: the like button turning red
+        privacy.py      a capture made private: cut to the video, text blurred, a tiny thumbnail
+        classifier.py   CLIP (ONNX Runtime): each reel and each like's capture sorted into a category
+        health.py       the health of every part, for the operator panel
         formation.py    each reel torn into fragments of the face, and how damaged
         look.py         every setting of the face's look (tuned in /look)
         distortion.py   how far the face has formed (its progress)
@@ -188,7 +193,8 @@ network there's no code, and their face shows on its own.
   own brightness, so its light and dark still show. It only starts once the face is forming. From a camera
   looking up you'll mostly get hair at the sides and fringe, not the top of the head.
 - **Tracking lost:** it holds the last pose and skin, and says "TRACKING LOST". It never animates by itself.
-- **No face camera chosen:** a recorded clip plays instead (`reel_face.test_face_clip`, your own face clip),
+- **No face camera chosen:** a recorded clip plays instead (`reel_face.test_face_clip`, your own face clip, at
+  `web/assets/test-face/bored.mp4` so GitHub Pages has it too; see the README there for encoding it small),
   labelled on screen "TEST TRACKING · RECORDED CLIP, NOT A LIVE CAMERA". Never a still presented as live.
 
 ## The look editor (/look)
@@ -226,11 +232,12 @@ face slides from one to the other as it forms, so the look itself tells the stor
 | Light and colour | **Gloss lines** (wet, waxy highlights where the surface ripples), **Heat colour** (a heat camera's orange, yellow and green), **Flush** (the fever of wanting, more with desire) |
 | Breaking | **Fracture** (pieces pulled apart and sliding), **Holes** (pieces missing), **Dripping edges** |
 | Hair and ears | **Show hair and ears** (0 at both ends switches them off, and the second model with them), **Fragments per reel**, **Fragment size**, **Likeness** (how much of the real hair's light and dark the reels take) |
+| Categories | One category at a time: its **Regions** (click to add or take away), its **Material**, how strong the material is, its **Shards** behaviour and how strong it is, and each setting it pushes. **+1 reel** and **+1 liked reel** add a test reel in that category; **Reset defaults** goes back to `config.yaml`'s. See "Categories in the face". |
 
 **Changing the words:** `config.yaml`, `reel_face.voice.words`: one list per stage of desire. How often:
 `gap_seconds`. **Recorded words:** put `more.wav`, `again.wav`, `one-more.wav`, `dont-stop.wav`... in
-`voice/` and those play instead of the computer's voice (the mouth then follows the recording's
-loudness). The oracle's lines are in `journey.oracle`.
+`voice/` (its README lists every name) and those play instead of the computer's voice (the mouth then follows
+the recording's loudness). The oracle's lines are in `journey.oracle`.
 
 ## Setting it up
 
@@ -266,18 +273,26 @@ reel face, run by hand) and **Cameras** (the phone tracker, the face camera, eve
 - **Preview:** the screen live, or as it looks at any stage.
 - **Journey:** the stage, whether a face and the phone are there, what the oracle is saying. **Phone placed**
   stands in for the phone (press again to leave it to the tracker). **Reset** wipes everything.
+- **Health:** every part of the exhibit, green (working), amber (working, but not as it would be on the day,
+  like the test face clip), red (not working) or grey (off, or not built yet): the eye, the phone camera, the
+  swipe detector, the face camera and MediaPipe's tracking (as the open Reel face screens report them), the
+  like sources, the classifier, the recorded voice clips and listening. The pill beside the title sums it up.
 - **Face camera:** which camera faces the participant.
 - **Reel face:**
   - Reels formed and waiting, tiles, seconds watched, progress and desire.
   - **+1 test reel** and **+5 test reels** (once the phone is placed) feed in reels as if they'd been
     watched: stills from pictures or videos you put in `tests/reels/`, or made-up "TEST REEL" cards.
-  - **Clear face** empties the face; the visit goes on.
+  - **Clear face** empties the face (and the profile's reels and likes); the visit goes on.
+  - **+1 test like** likes the reel on the phone's screen if the tracker sees the phone, otherwise the last reel
+    counted; **Unlike** takes the last like back. Likes count once reels do.
   - **Pause speech** and **Mute** (mute keeps the mouth moving and the words showing).
   - **Save a still** saves the face as it is now as a PNG, with this browser (editor only: for documenting
     yourself, or people who've agreed).
   - **History** shows the face as it was after any reel; **Live** returns.
   - **Formed** sets how far formed it looks (its look and desire) by hand; **Auto** follows the session.
     The look itself is tuned in the look editor.
+- **What it has learned:** the visit profile, live: likes, swipes back, reels skipped, each category's weight,
+  and what's held in memory (reels, stills, captures), which is what the wipe at the end deletes.
 - **Detection** and **Cameras:** as before (below).
 
 Moving and resizing: drag a source to move it, or drag its handles to resize it. Edges snap; hold Alt to
@@ -291,6 +306,7 @@ stop snapping and Shift to keep the shape. Arrows nudge, Delete removes, Ctrl+Z 
 | P | Phone placed / back to the tracker |
 | R | Reset |
 | T | One test reel |
+| L | A like, on the reel on the phone's screen (a like pad or Makey Makey on the platform can type it) |
 
 ## The phone tracker (swipe detection)
 
@@ -323,13 +339,108 @@ $python = "$env:USERPROFILE\.venvs\reel-life\Scripts\python.exe"
 & $python tools\make_footage_demos.py        # demo videos and an angle sheet for presenting, into footage/demos
 & $python tools\list_cameras.py              # every camera and monitor the eye can see
 & $python tools\check_browser_eye.py <clip>  # the Python and Chrome swipe detectors side by side (needs Node.js)
+& $python tools\check_profile.py             # the Python and Chrome visit profiles on the same made-up visit, and empty after it
+& $python tools\make_test_clip.py --seed 6 --likes                        # the same, with some reels liked (the heart turns red) and a .likes.csv
+& $python tools\detect_likes.py <clip.avi> --button 0.9,0.436 [--zone ...] # the like detector on a clip, scored against its .likes.csv
+& $python tools\check_browser_eye.py <clip> --button 0.9,0.436            # ...and the Python and Chrome like detectors side by side
+& $python tools\check_look.py               # the Python and Chrome looks (categories, pushes) side by side (needs Node.js)
+& $python tools\embed_categories.py         # after changing the categories in config.yaml: remakes web/vendor/clip/categories.json
 ```
+
+`embed_categories.py` needs `pip install tokenizers` and downloads CLIP's text model once (about 65 MB, into
+`~/.cache/the-reel-life`); the exhibit itself never needs either.
 
 ## Footage for presenting
 
 `footage/` holds recordings for the submission (see `footage/README.md`): demos made from the synthetic
 clips, and your own test sessions recorded with **● Record footage** in the Detection panel (the phone
 camera only).
+
+## Likes and the visit profile
+
+Each reel counted gets an entry in the **visit profile** (`eye/profile.py`, `web/js/eye/profile.js`): how long it
+was watched, how many times it was liked, whether the visitor came back to it with a swipe back, and, once
+there's a classifier, its category with the classifier's confidence and runner-up. Each reel weighs on its
+category: a like counts most, then a reel watched to the end, then one watched partly, and coming back to it
+adds a little (`config.yaml`, `profile.weights`). Swipes that didn't end a counted reel are counted as skips.
+
+A **like** can come from any source and goes through the same path: the operator's **+1 test like**, a key on
+a screen (L by default, `profile.like_keys`, so a like pad or a Makey Makey on the platform that types L works
+with no extra code), and the heart seen on the phone's screen (`profile.like_sources` switches each one). A like lands on the reel on
+the phone's screen: that reel has no record until it's swiped away, so the like waits and joins it then. With
+no phone being tracked (Phone placed by hand, test reels) it lands on the last reel counted.
+
+The profile is held in memory only and wiped with the visit, like the face.
+
+**The heart on the phone's screen** (`eye/hearts.py`, `web/js/eye/hearts.js`). Nobody outside the app can know
+a heart was tapped, and visitors install and log in to nothing, so the eye looks. Once, click **Click the like
+button** in the Detection panel, then the heart on the phone in the camera picture (it's saved as a point on the
+upright screen, `setup.json` `like_button`). Every frame the eye straightens a small square round it and
+measures how much of it is the heart's red. Red that holds for a few frames while the screen is still is a like,
+and red going away is an unlike. A double-tap on the video fills the same heart, so that's caught too. After a
+swipe, the new reel's heart is read once to learn whether it was already liked, which isn't a like. Nothing is
+read mid-swipe, or while the phone's outline has moved since the heart was last read (a thumb over a corner can
+pull a found outline off, and the square with it). So **lock the phone position**: the Health panel says so
+until it is. Thresholds are in `config.yaml`, `hearts`.
+
+On the synthetic clip with liked reels (`make_test_clip.py --likes`), with the phone locked, it catches 4 of 4
+likes, makes none up and sees each about 70 ms after the tap, and both eyes see the same. Unlocked, a thumb pulls
+the outline off and one like is seen 12 s late (still on the right reel). It hasn't been tried on a real phone
+yet: record some liking with `tools/record.py` and run `detect_likes.py` on it (with a `.likes.csv` of when
+you tapped).
+
+**What a reel is.** Each reel counted is sorted into one of the categories in `config.yaml` (`classifier`):
+Food, Beauty / fashion, Money / luxury, Comedy / memes, Pets / cute, Fitness / sport, Outrage / news,
+Travel / scenery and Music / dance. The classifier is CLIP (ViT-B/32, the image half, 4-bit, in
+`web/vendor/clip`), run on the computer itself by ONNX Runtime (in Chrome, ONNX Runtime Web in a worker). No
+picture goes online. Each category is a few sentences ("a photo of a plate of food", ...), turned into one point
+by `tools/embed_categories.py`, and a picture goes to the nearest. Below `classifier.floor` of confidence it's
+**Unreadable**; the runner-up is kept too. It takes about 50 ms a picture in Python and 350 ms in Chrome, off
+the swipe detector's path. On six test photos (a beach, a car, a DJ, a dog, a gym, a pizza) it got all six.
+
+**A like's capture.** A like also takes a capture: the sampler keeps a still of the screen every 0.1 s for
+1.5 s, and the sharpest one from just before the tap is used (the tap puts a thumb on the screen). It's made
+private before anything else sees it (`eye/privacy.py`): cut to the video (the top bar, the caption and
+username at the bottom and the rail on the right go: `capture.crop`), and anything that looks like text is
+blurred. The classifier sorts it, and a liked reel's category comes from its capture from then on. All that's
+kept is a tiny, blurry thumbnail (54 pixels wide) for the operator's panel, in memory, wiped with the visit.
+
+**+1 reel in category** in the Visit tab adds a test reel already sorted, so the weights can be tried without a
+phone.
+
+## Categories in the face
+
+What the visitor watched shows in their face, in a way you can read: someone who liked mostly food ends up
+with a glossy, swollen mouth and cheeks; mostly luxury, gold-leaf eyes and jaw. Each category in
+`config.yaml` (`category_looks`) has:
+
+- **Regions** of the face its fragments claim: eyes, brows, forehead, nose, mouth, cheeks, jaw, skin (the face
+  but its features) or the whole face, outlined on MediaPipe's face layout (`eye/formation.py`). A reel waits
+  up to `wait_seconds` for its category before it's cut into fragments; then `region_share` of them land in its
+  regions, no bigger than the regions themselves (`region_fit`), and the rest go where the face is still
+  missing, as before.
+- **A material** its fragments take as they land, made from the fragment's own picture on the screens
+  (`reelface.js`): gloss (wet, swollen highlights), porcelain (smoothed, pale, filtered), gold (gold leaf),
+  deepfried (a meme saved a hundred times), glassy (soft, wet, a hard highlight), tight (hard contrast, pulled
+  into rows), cracked (feverish red, split), sunset (a holiday sky bleeding in) and smear (smeared sideways,
+  colours split).
+- **Shards:** how its share of the energy's free shards behaves round the face (`shards`, `swarm.js`), as
+  many of them as its share of the visit, more as the face forms (`shards_coverage`): hungry (Food: they crowd
+  the mouth and gnaw), preen (Beauty: slow circles round the face, catching the light), orbit (Money: tight
+  laps round the eyes), bounce (Comedy: hops and wobbles), drift (Pets: slow and soft, nuzzling the cheeks),
+  tense (Fitness: held in rows, squeezed and released), jitter (Outrage: sudden spikes off course), sprawl
+  (Travel: wide lazy arcs out to the edge) and pulse (Music: swelling and shrinking on a beat, `beat_bpm`).
+- **Pushes:** look settings it moves (Food pushes Gloss lines and Melt; Outrage pushes Flush and Fracture;
+  Music pushes Trails and Flow...), by up to its amount when the whole visit is that category, less as its
+  share of the visit's weight falls (the visit profile's weights: likes count most).
+
+A **liked** reel's fragments all land in its regions, bigger (`liked.size`) and much less damaged
+(`liked.damage`), and each beats red twice as it lands (`liked.pulse_seconds`). Unreadable reels claim
+nothing. Every number is tuned in the look editor's **Categories** group and saved with the look (and in saved
+looks). `tools/check_look.py` checks both eyes make the same look from it.
+
+Not done: the brief's enlarged eyes (Beauty, Pets) and fur at the hairline (Pets) would need the face's shape
+warped by region. Each category's spoken personality comes with the voices (Phase 4).
 
 ## Privacy
 
@@ -339,7 +450,8 @@ camera only).
   GitHub Pages, but nothing goes back: the cameras, the phone tracker and MediaPipe all run in the browser,
   and the pages only talk to each other. It keeps the setup in the browser's storage, never anything of a visit.
 - **Nothing about a visit is saved.** The face camera's pictures go to the screens live and are dropped.
-  The reels' stills, the tiles, the history and the face exist only in memory, for one visit, and are wiped
+  The reels' stills, the tiles, the history, the visit profile (likes and all), the likes' captures and
+  their thumbnails, and the face exist only in memory, for one visit, and are wiped
   when it ends, when a new one starts (visits are counted, so even one that starts the instant the last
   ends gets a clean slate), or on reset.
 - **The visitor's still** is held in memory only, for up to five minutes, and deleted as soon as a new visit
@@ -350,9 +462,19 @@ camera only).
   notifications included. A sign at the entrance keeps the surprise while being honest: that a camera sees them
   and their phone's screen, shown on screen and kept for nobody unless they scan the code.
 
+- **A like's capture** is cut to the video and its text blurred before the classifier sees it, so
+  notifications, usernames, messages and captions are left out. The classifier runs on this computer.
+
 ## Hardware notes
 
 - The capture card is a MacroSilicon MS2130 ("USB3 Video", HDMI in): 720×480 at up to 60 fps.
 - Set the converter in front of it to **AV**. It shows a blue screen with "SV" or "AV" when it has no input.
 - **Turn off the camcorder's power save** and its date and time display.
 - The camcorder's menus show on the AV output, so focus and exposure can be set with the LCD broken.
+
+## Credits
+
+- **CLIP** (ViT-B/32), OpenAI, MIT; converted to ONNX and quantised by Xenova (`web/vendor/clip`).
+- **ONNX Runtime** and **ONNX Runtime Web**, Microsoft, MIT (`web/vendor/onnxruntime-web`).
+- **OpenCV** and **OpenCV.js**, Apache 2.0 (`web/vendor/opencv`). **MediaPipe**, Google, Apache 2.0
+  (`web/vendor/mediapipe`). **js-yaml**, MIT (`web/vendor/js-yaml`).
