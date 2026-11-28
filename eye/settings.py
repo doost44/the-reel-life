@@ -20,9 +20,7 @@ DETECTION_MODE = {**DEFAULT_MODE, "fps": 60}
 
 
 def load_config() -> dict:
-    config = YAML(typ="safe").load(CONFIG_PATH.read_text(encoding="utf-8"))
-    look.set_categories((config.get("category_looks") or {}).get("categories"))  # the look's category defaults
-    return config
+    return YAML(typ="safe").load(CONFIG_PATH.read_text(encoding="utf-8"))
 
 
 def load_setup() -> dict | None:
