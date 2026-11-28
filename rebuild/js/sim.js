@@ -42,12 +42,18 @@ export function mountSim(root, bus, visit, opts) {
   });
 
   // A scripted visitor: sits, places the phone, scrolls their profile fast.
+  // Each one wipes whatever visit is running first, including a fake visitor
+  // still scrolling, so picking another always starts clean.
+  let pending = [];
+  const later = (fn, ms) => pending.push(setTimeout(fn, ms));
   root.querySelectorAll('[data-v]').forEach((b) => {
     b.onclick = () => {
+      pending.forEach(clearTimeout); pending = [];
+      bus.emit('force', { stage: 'reset' });
       bus.emit('force', { stage: 'idle' });
       bus.emit('person.seen');
-      setTimeout(() => bus.emit('phone.placed'), 600);
-      VISITORS[b.dataset.v].forEach((r, i) => setTimeout(() => bus.emit('reel.ended', r), 900 + i * 90));
+      later(() => bus.emit('phone.placed'), 600);
+      VISITORS[b.dataset.v].forEach((r, i) => later(() => bus.emit('reel.ended', r), 900 + i * 90));
     };
   });
   $('.jump').onchange = (e) => bus.emit('force', { stage: e.target.value });
