@@ -1,0 +1,211 @@
+[
+ {
+  "name": "alpha-f",
+  "parents": [
+   "alpha-f"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 700,
+  "look": "skin"
+ },
+ {
+  "name": "alpha-m",
+  "parents": [
+   "alpha-m"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 701,
+  "look": "skin"
+ },
+ {
+  "name": "beta-f",
+  "parents": [
+   "beta-f"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 702,
+  "look": "skin"
+ },
+ {
+  "name": "beta-m",
+  "parents": [
+   "beta-m"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 703,
+  "look": "skin"
+ },
+ {
+  "name": "gamma-f",
+  "parents": [
+   "gamma-f"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 704,
+  "look": "skin"
+ },
+ {
+  "name": "gamma-m",
+  "parents": [
+   "gamma-m"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 705,
+  "look": "skin"
+ },
+ {
+  "name": "delta-f2",
+  "parents": [
+   "delta-f2"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 706,
+  "look": "skin"
+ },
+ {
+  "name": "delta-m",
+  "parents": [
+   "delta-m"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 707,
+  "look": "skin"
+ },
+ {
+  "name": "epsilon-f",
+  "parents": [
+   "epsilon-f"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 708,
+  "look": "skin"
+ },
+ {
+  "name": "epsilon-m",
+  "parents": [
+   "epsilon-m"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 709,
+  "look": "skin"
+ },
+ {
+  "name": "pool-ball",
+  "parents": [
+   "pool-ball"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 710,
+  "look": "skin"
+ },
+ {
+  "name": "pool-dubois",
+  "parents": [
+   "pool-dubois"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 711,
+  "look": "skin"
+ },
+ {
+  "name": "pool-luxun",
+  "parents": [
+   "pool-luxun"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 712,
+  "look": "skin"
+ },
+ {
+  "name": "pool-qiujin",
+  "parents": [
+   "pool-qiujin"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 713,
+  "look": "skin"
+ },
+ {
+  "name": "pool-ramanujan",
+  "parents": [
+   "pool-ramanujan"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 714,
+  "look": "skin"
+ },
+ {
+  "name": "pool-rizal",
+  "parents": [
+   "pool-rizal"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 715,
+  "look": "skin"
+ },
+ {
+  "name": "pool-tsuda",
+  "parents": [
+   "pool-tsuda"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 716,
+  "look": "skin"
+ },
+ {
+  "name": "pool-wells",
+  "parents": [
+   "pool-wells"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 717,
+  "look": "skin"
+ },
+ {
+  "name": "pool-zitkalasa",
+  "parents": [
+   "pool-zitkalasa"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 718,
+  "look": "skin"
+ }
+]

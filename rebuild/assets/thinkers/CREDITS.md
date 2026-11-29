@@ -19,3 +19,21 @@ Public domain unless noted. `landmarks.json` holds each portrait's 468 face poin
 | epsilon-m.jpg | Francis Galton | Epsilon | Francis_Galton_1850s.jpg |
 
 To confirm before the show: Leavitt's and Montessori's Commons licence pages (the API returned no licence field).
+
+## Added parents, from many backgrounds (Nov 29)
+
+They belong to no caste. Each wall face takes one of them, dealt so every caste's column spans the same range of tone. The caste templates take all of them equally. Only these photos' skin lightness is kept, because the caste thinkers' photos are evened out so tone can't follow caste.
+
+| File | Person | Commons file |
+|---|---|---|
+| pool-ball.jpg | Alice Ball | Alice_Augusta_Ball.jpg (1915) |
+| pool-dubois.jpg | W. E. B. Du Bois | W.E.B._Du_Bois_by_James_E._Purdy,_1907_(3x4).jpg |
+| pool-luxun.jpg | Lu Xun | LuXun1930.jpg (1930) |
+| pool-qiujin.jpg | Qiu Jin | Qiu_Jin2.jpg (before 1908) |
+| pool-ramanujan.jpg | Srinivasa Ramanujan | Srinivasa_Ramanujan-Add._MS_a94_version2_(cropped).jpg (1913, CC BY 4.0) |
+| pool-rizal.jpg | José Rizal | Jose_Rizal_full.jpg (1890s) |
+| pool-tsuda.jpg | Tsuda Umeko | Tsuda_Umeko_Portrait_c1900.png |
+| pool-wells.jpg | Ida B. Wells | Mary_Garrity_-_Ida_B._Wells-Barnett_-_Google_Art_Project_-_restoration_crop.jpg (c. 1893) |
+| pool-zitkalasa.jpg | Zitkala-Ša | Zitkala-Ša.tif (1898) |
+
+Skin tone is read from each black-and-white photo's lightness against its own white, so lighting and print age affect it (Alice Ball's and Ida B. Wells's bright prints read lighter than they were).

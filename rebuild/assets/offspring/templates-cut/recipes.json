@@ -3,11 +3,29 @@
   "name": "Alpha",
   "parents": [
    "alpha-f",
-   "alpha-m"
+   "alpha-m",
+   "pool-ball",
+   "pool-dubois",
+   "pool-luxun",
+   "pool-qiujin",
+   "pool-ramanujan",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-wells",
+   "pool-zitkalasa"
   ],
   "weights": [
-   0.5,
-   0.5
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
   ],
   "seed": 500,
   "look": "cutout",
@@ -18,11 +36,29 @@
   "name": "Beta",
   "parents": [
    "beta-f",
-   "beta-m"
+   "beta-m",
+   "pool-ball",
+   "pool-dubois",
+   "pool-luxun",
+   "pool-qiujin",
+   "pool-ramanujan",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-wells",
+   "pool-zitkalasa"
   ],
   "weights": [
-   0.5,
-   0.5
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
   ],
   "seed": 501,
   "look": "cutout",
@@ -33,11 +69,29 @@
   "name": "Gamma",
   "parents": [
    "gamma-f",
-   "gamma-m"
+   "gamma-m",
+   "pool-ball",
+   "pool-dubois",
+   "pool-luxun",
+   "pool-qiujin",
+   "pool-ramanujan",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-wells",
+   "pool-zitkalasa"
   ],
   "weights": [
-   0.5,
-   0.5
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
   ],
   "seed": 502,
   "look": "cutout",
@@ -48,11 +102,29 @@
   "name": "Delta",
   "parents": [
    "delta-f2",
-   "delta-m"
+   "delta-m",
+   "pool-ball",
+   "pool-dubois",
+   "pool-luxun",
+   "pool-qiujin",
+   "pool-ramanujan",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-wells",
+   "pool-zitkalasa"
   ],
   "weights": [
-   0.5,
-   0.5
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
   ],
   "seed": 503,
   "look": "cutout",
@@ -63,11 +135,29 @@
   "name": "Epsilon",
   "parents": [
    "epsilon-f",
-   "epsilon-m"
+   "epsilon-m",
+   "pool-ball",
+   "pool-dubois",
+   "pool-luxun",
+   "pool-qiujin",
+   "pool-ramanujan",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-wells",
+   "pool-zitkalasa"
   ],
   "weights": [
-   0.5,
-   0.5
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
   ],
   "seed": 504,
   "look": "cutout",

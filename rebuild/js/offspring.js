@@ -189,7 +189,10 @@ function grey(cv, mask, W, H, target = { mean: 118, sd: 42 }) {
     if (mask[p] > 0.9 && cover[p] > 0.99) { sum += g[p]; sq += g[p] * g[p]; n++; }
   }
   const mean = sum / n, sd = Math.sqrt(Math.max(1, sq / n - mean * mean));
-  for (let p = 0; p < W * H; p++) g[p] = (g[p] - mean) * (target.sd / sd) + target.mean;
+  // with the photo's white (its brightest paper or cloth), keep how light or dark the
+  // skin is against it, instead of evening every face out to the same grey
+  const to = target.white ? Math.max(45, Math.min(200, 128 + ((mean / target.white) * 205 - 128) * 1.5)) : target.mean; // spread a little: old prints flatten tone
+  for (let p = 0; p < W * H; p++) g[p] = (g[p] - mean) * (target.sd / sd) + to;
   return { g, cover };
 }
 
@@ -230,8 +233,18 @@ export function lighting(verts, tris, light = [-0.45, -0.55, -0.7]) {
 
 // The printed-mask look (after Stranger Visions): cut crisply at the face's edge,
 // smoothed skin, lit as an object, on a pale ground with a soft shadow.
-export const MASK_LOOK = { bg: 238, edge: 1.2, smooth: 0.7, light: 0.85, shadow: 0.22, tint: [1, 1, 1] };
+export const MASK_LOOK = { bg: 238, edge: 1.2, smooth: 0.35, light: 0.6, shadow: 0.22, tint: [1, 1, 1] };
 export const WARM = [1.0, 0.87, 0.76]; // a printed, skin-like tone over the grey
+// Skin from grey: the old portraits are black and white, so a face's lightness (kept
+// from its parents' photos, see grey()) is read through a ramp of real skin colours.
+const SKIN = [[0, [38, 24, 18]], [70, [92, 58, 40]], [120, [150, 104, 76]], [165, [204, 158, 125]], [215, [242, 212, 188]], [255, [252, 236, 222]]];
+export function skinTone(v) {
+  for (let i = 1; i < SKIN.length; i++) if (v <= SKIN[i][0]) {
+    const [a, ca] = SKIN[i - 1], [b, cb] = SKIN[i], t = (v - a) / (b - a);
+    return ca.map((x, k) => x + (cb[k] - x) * t);
+  }
+  return SKIN[SKIN.length - 1][1];
+}
 
 // Pulls a shape towards its mirror image about the frame's centre line (x = W/2).
 // amount 1 is a perfect mirror; less keeps some of the parents' own lopsidedness.
@@ -297,8 +310,19 @@ function frontSkin(p, child, tris, mirror, W, H, ownSide = 0) {
 // points3: 468 x 3 in pixels (x, y, z*width). Without verts, the picture is used as it is.
 export function prepare({ img, points3 }, verts) {
   const points = Float32Array.from({ length: N * 2 }, (_, k) => points3[(k >> 1) * 3 + (k & 1)]);
-  if (!verts) return { img, points, front: points };
-  return { img, points, front: frontal(points3, verts), trust: sideTrust(points, verts) };
+  const white = whitePoint(img);
+  if (!verts) return { img, points, front: points, white };
+  return { img, points, front: frontal(points3, verts), trust: sideTrust(points, verts), white };
+}
+
+// The photo's white: the luminance that 2% of its pixels are brighter than.
+function whitePoint(img) {
+  const w = 200, h = Math.max(1, Math.round((200 * img.height) / img.width)), c = new OffscreenCanvas(w, h), g = c.getContext('2d');
+  g.drawImage(img, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data, lum = new Float32Array(w * h);
+  for (let p = 0; p < w * h; p++) lum[p] = 0.299 * d[p * 4] + 0.587 * d[p * 4 + 1] + 0.114 * d[p * 4 + 2];
+  lum.sort();
+  return Math.max(60, lum[Math.floor(lum.length * 0.98)]);
 }
 
 // A child of the parents (each from prepare()); weights sum to 1. shapeWeights
@@ -343,7 +367,7 @@ function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, 
   parents.forEach((p, j) => {
     if (!weights[j]) return;
     const skin = mirror ? frontSkin(p, child, tris, mirror, W, H, ownSide) : warp(p.img, p.points, child, tris, W, H);
-    const { g, cover } = grey(skin, mask, W, H, { mean: 150, sd: 30 }); // lighter and flatter: the light does the shaping
+    const { g, cover } = grey(skin, mask, W, H, { mean: 150, sd: 38, white: look.ramp && p.keepTone ? p.white : 0 }); // the light does the shaping
     for (let q = 0; q < W * H; q++) { acc[q] += g[q] * weights[j] * cover[q]; wsum[q] += weights[j] * cover[q]; }
   });
   // smooth the skin (a print loses the photo's grain)
@@ -369,11 +393,13 @@ function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, 
     const v = (face[q * 4] + side) * s;
     const ground = look.bg * (1 - look.shadow * shadow[q * 4 + 3] / 255);
     if (look.cutout) { // the face alone on a clear ground, for layering (no shadow)
-      for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, v * look.tint[k]));
+      const col = look.ramp ? skinTone(Math.max(0, Math.min(255, v))) : look.tint.map((t) => v * t);
+      for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, col[k]));
       im.data[q * 4 + 3] = Math.round(255 * m);
       continue;
     }
-    for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, v * look.tint[k] * m + ground * (1 - m)));
+    const col = look.ramp ? skinTone(Math.max(0, Math.min(255, v))) : look.tint.map((t) => v * t);
+    for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, col[k] * m + ground * (1 - m)));
     im.data[q * 4 + 3] = 255;
   }
   ctx.putImageData(im, 0, 0);
