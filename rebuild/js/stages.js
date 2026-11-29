@@ -13,7 +13,8 @@ export const STAGES = {
   task:     { say: '{test}', limit: 30 },
   proof:    { say: '{proof}', hold: 6 },
   // The wipe (the take-home QR shows here)
-  wipe:     { say: 'Deleting you. Take your profile. We are deleting ours.', hold: 12 },
+  wipe:     { say: 'Deleting your data. Take your profile. The wall keeps you as I saw you.', hold: 12,
+              stop: 'Stopped. Deleting everything. Nothing kept.', left: 'Leave. You were nearly sorted. Nothing kept.' },
   reset:    { say: '', hold: 3 },
 };
 

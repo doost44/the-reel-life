@@ -26,7 +26,7 @@ export class Screen {
       <div class="guess hidden"><div class="ladder">${CASTES.map((c) => `<span data-c="${c}">${c}</span>`).join('')}</div><small class="gwhy"></small></div>
       <div class="task hidden"><div class="task-head"><b class="task-name"></b><span class="task-clock"></span></div><div class="task-slot"></div></div>
       <div class="proof hidden"></div>
-      <div class="takeaway hidden"><div class="qr"></div><div><b>Take your profile.</b><br>We are deleting ours.<br><a class="plink" target="_blank" rel="noopener">open link</a></div></div>
+      <div class="takeaway hidden"><div class="qr"></div><div><b>Take your profile.</b><br>Your data is deleted.<br>The wall keeps you as I saw you.<br><a class="plink" target="_blank" rel="noopener">open link</a></div></div>
       <p class="caption"></p>`;
     eye?.attach($('.pane.you', root), $('.facebox', root));
     bus.on('stage', (s) => this.onStage(s));
@@ -75,14 +75,14 @@ export class Screen {
     show('.task', s.stage === 'task');
     show('.proof', s.stage === 'proof');
     show('.caption', s.stage !== 'proof'); // the proof panel carries the spoken line
-    show('.takeaway', s.stage === 'wipe' && !!s.verdict);
+    show('.takeaway', s.stage === 'wipe' && !!s.outcome && !s.endedBy); // STOP keeps nothing, gives nothing
     if (['idle', 'seen', 'consent', 'you', 'wipe'].includes(s.stage)) this.setBlend(0, null);
     if (['sorted', 'task'].includes(s.stage)) this.setBlend(FACE_BLEND[s.verdict.caste], s.verdict.caste);
     if (s.stage === 'proof' && s.outcome) this.setBlend(FACE_BLEND[s.outcome.to], s.outcome.to);
     if (s.stage !== 'task' && this.unmount) { this.unmount(); this.unmount = null; clearInterval(this.clock); }
     if (s.stage === 'task') this.mountTest(s);
     if (s.stage === 'proof' && s.outcome) this.proof(s.outcome);
-    if (s.stage === 'wipe' && s.verdict) this.takeaway(s);
+    if (s.stage === 'wipe' && s.outcome && !s.endedBy) this.takeaway(s);
     this.last = s;
   }
 

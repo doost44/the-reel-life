@@ -48,6 +48,7 @@ export class Visit {
 
   line() {
     const st = STAGES[this.stage], c = this.verdict?.caste;
+    if (this.stage === 'wipe' && this.endedBy) return st[this.endedBy];
     return (st.say || '')
       .replace('{caste}', c ?? '').replace('{line}', c ? CONDITIONING[c] : '').replace('{test}', c ? TESTS[c] : '')
       .replace('{proof}', this.outcome ? this.outcomeLine() : '');
@@ -114,7 +115,6 @@ export class Visit {
   onStop() {
     if (['idle', 'wipe', 'reset'].includes(this.stage)) return;
     this.endedBy = 'stop';
-    this.bus.emit('say', { text: 'Stopped. Nothing kept.' });
     this.to('wipe');
   }
 
@@ -131,7 +131,6 @@ export class Visit {
     if (['seen', 'consent'].includes(this.stage) && this.goneAt !== null && now - this.goneAt >= LEAVE.gone) return this.to('idle');
     if (visiting && !this.phoneDown && this.liftedAt !== null && now - this.liftedAt >= LEAVE.lifted) {
       this.endedBy = 'left';
-      this.bus.emit('say', { text: 'Leave. You were nearly sorted.' });
       return this.to('wipe');
     }
     if (this.stage === 'seen' && held >= st.hold) return this.to('consent');

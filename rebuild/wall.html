@@ -16,7 +16,10 @@ import { Wall } from './js/wall.js';
 import { CONFIG } from './js/config.js';
 const bus = new Bus();
 new Wall(document.getElementById('wall'), bus);
-new BroadcastChannel(CONFIG.channel).onmessage = (e) => { if (e.data?.type === 'stage') bus.emit('stage', e.data.s); };
+new BroadcastChannel(CONFIG.channel).onmessage = (e) => {
+  if (e.data?.type === 'stage') bus.emit('stage', e.data.s);
+  if (e.data?.type === 'face.kept') bus.emit('face.kept', e.data.d);
+};
 </script>
 </body>
 </html>

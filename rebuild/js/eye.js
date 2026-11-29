@@ -6,6 +6,10 @@
 // While the visitor scrolls it also keeps a few small face frames and an
 // average of their expression, for the Beta and Gamma tests. Those live in
 // memory only and are dropped at the wipe. Nothing is saved or sent.
+//
+// What the wall keeps (Charlie, Nov 28): the machine's version of the visitor,
+// drawn from the tracker's points only (the shape it measured, no pixels of the
+// photo). It is handed to the wall at the proof and lives there until the show ends.
 import { FaceReader, box, interest, restingRead, yaw } from './face.js';
 import { CONFIG } from './config.js';
 
@@ -20,12 +24,25 @@ export class Eye {
     this.clear();
     bus.on('stage', (s) => {
       this.stage = s.stage;
+      if (s.stage === 'proof' && this.lastFace) this.bus.emit('face.kept', { url: this.sketch(this.lastFace) });
       if (['wipe', 'reset', 'idle'].includes(s.stage)) this.clear();
     });
     bus.on('face.anchor', () => this.reader.reanchor());
   }
 
-  clear() { this.kept = []; this.lastKept = -Infinity; this.sum = {}; this.samples = 0; }
+  clear() { this.kept = []; this.lastKept = -Infinity; this.sum = {}; this.samples = 0; this.lastFace = null; }
+
+  // The machine's drawing of a face: its tracked points as dots, mirrored, no photo.
+  sketch(face, W = 90, H = 120) {
+    const b = box(face.points), k = Math.min((W * 0.8) / b.w, (H * 0.8) / b.h);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.fillStyle = '#d8d8d8';
+    for (let i = 0; i < face.points.length; i += 3) {
+      const x = W / 2 - (face.points[i] - (b.x + b.w / 2)) * k, y = H / 2 + (face.points[i + 1] - (b.y + b.h / 2)) * k;
+      g.fillRect(x, y, 1, 1);
+    }
+    return c.toDataURL('image/png');
+  }
 
   setStatus(status) { this.status = status; this.bus.emit('eye.status', { status }); }
 
@@ -84,6 +101,7 @@ export class Eye {
         face = { points, shapes };
       }
       this.face = face;
+      if (face && ['you', 'assessing', 'sorted', 'task'].includes(this.stage)) this.lastFace = face;
       for (const { type, data } of this.reader.feed(face, now / 1000)) this.bus.emit(type, data);
       this.drawBox(face);
       if (face && this.stage === 'assessing') this.keep(face, now / 1000);

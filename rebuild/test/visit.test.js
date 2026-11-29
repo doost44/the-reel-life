@@ -118,3 +118,17 @@ test('leaving before the phone goes down returns to idle', () => {
   bus.emit('person.gone'); wait(11);
   assert.equal(visit.stage, 'idle');
 });
+
+test('the wipe says what is kept, and STOP keeps nothing', () => {
+  const run = (stop) => {
+    const { bus, visit, wait } = rig();
+    bus.emit('person.seen'); wait(5); bus.emit('phone.placed');
+    if (stop) { bus.emit('reel.ended', { watched: 3 }); bus.emit('stop'); return visit.line(); }
+    for (const r of VISITORS.Gamma) bus.emit('reel.ended', r);
+    wait(6); bus.emit('task.done', { passed: true, proof: 'ok' }); wait(6.25);
+    assert.equal(visit.stage, 'wipe');
+    return visit.line();
+  };
+  assert.match(run(false), /The wall keeps you as I saw you/);
+  assert.match(run(true), /Nothing kept/);
+});
