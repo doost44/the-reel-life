@@ -1,0 +1,342 @@
+[
+ {
+  "name": "Alpha-0-mother",
+  "parents": [
+   "alpha-f",
+   "alpha-m"
+  ],
+  "weights": [
+   1,
+   0
+  ]
+ },
+ {
+  "name": "Alpha-1-child-70-30",
+  "parents": [
+   "alpha-f",
+   "alpha-m"
+  ],
+  "weights": [
+   0.7,
+   0.3
+  ]
+ },
+ {
+  "name": "Alpha-2-child-50-50",
+  "parents": [
+   "alpha-f",
+   "alpha-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "name": "Alpha-3-child-30-70",
+  "parents": [
+   "alpha-f",
+   "alpha-m"
+  ],
+  "weights": [
+   0.3,
+   0.7
+  ]
+ },
+ {
+  "name": "Alpha-4-cross",
+  "parents": [
+   "alpha-f",
+   "alpha-m",
+   "gamma-m"
+  ],
+  "weights": [
+   0.4,
+   0.4,
+   0.2
+  ]
+ },
+ {
+  "name": "Alpha-5-father",
+  "parents": [
+   "alpha-f",
+   "alpha-m"
+  ],
+  "weights": [
+   0,
+   1
+  ]
+ },
+ {
+  "name": "Beta-0-mother",
+  "parents": [
+   "beta-f",
+   "beta-m"
+  ],
+  "weights": [
+   1,
+   0
+  ]
+ },
+ {
+  "name": "Beta-1-child-70-30",
+  "parents": [
+   "beta-f",
+   "beta-m"
+  ],
+  "weights": [
+   0.7,
+   0.3
+  ]
+ },
+ {
+  "name": "Beta-2-child-50-50",
+  "parents": [
+   "beta-f",
+   "beta-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "name": "Beta-3-child-30-70",
+  "parents": [
+   "beta-f",
+   "beta-m"
+  ],
+  "weights": [
+   0.3,
+   0.7
+  ]
+ },
+ {
+  "name": "Beta-4-cross",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "delta-f2"
+  ],
+  "weights": [
+   0.4,
+   0.4,
+   0.2
+  ]
+ },
+ {
+  "name": "Beta-5-father",
+  "parents": [
+   "beta-f",
+   "beta-m"
+  ],
+  "weights": [
+   0,
+   1
+  ]
+ },
+ {
+  "name": "Gamma-0-mother",
+  "parents": [
+   "gamma-f",
+   "gamma-m"
+  ],
+  "weights": [
+   1,
+   0
+  ]
+ },
+ {
+  "name": "Gamma-1-child-70-30",
+  "parents": [
+   "gamma-f",
+   "gamma-m"
+  ],
+  "weights": [
+   0.7,
+   0.3
+  ]
+ },
+ {
+  "name": "Gamma-2-child-50-50",
+  "parents": [
+   "gamma-f",
+   "gamma-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "name": "Gamma-3-child-30-70",
+  "parents": [
+   "gamma-f",
+   "gamma-m"
+  ],
+  "weights": [
+   0.3,
+   0.7
+  ]
+ },
+ {
+  "name": "Gamma-4-cross",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "beta-m"
+  ],
+  "weights": [
+   0.4,
+   0.4,
+   0.2
+  ]
+ },
+ {
+  "name": "Gamma-5-father",
+  "parents": [
+   "gamma-f",
+   "gamma-m"
+  ],
+  "weights": [
+   0,
+   1
+  ]
+ },
+ {
+  "name": "Delta-0-mother",
+  "parents": [
+   "delta-f2",
+   "delta-m"
+  ],
+  "weights": [
+   1,
+   0
+  ]
+ },
+ {
+  "name": "Delta-1-child-70-30",
+  "parents": [
+   "delta-f2",
+   "delta-m"
+  ],
+  "weights": [
+   0.7,
+   0.3
+  ]
+ },
+ {
+  "name": "Delta-2-child-50-50",
+  "parents": [
+   "delta-f2",
+   "delta-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "name": "Delta-3-child-30-70",
+  "parents": [
+   "delta-f2",
+   "delta-m"
+  ],
+  "weights": [
+   0.3,
+   0.7
+  ]
+ },
+ {
+  "name": "Delta-4-cross",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "beta-m"
+  ],
+  "weights": [
+   0.4,
+   0.4,
+   0.2
+  ]
+ },
+ {
+  "name": "Delta-5-father",
+  "parents": [
+   "delta-f2",
+   "delta-m"
+  ],
+  "weights": [
+   0,
+   1
+  ]
+ },
+ {
+  "name": "Epsilon-0-mother",
+  "parents": [
+   "epsilon-f",
+   "epsilon-m"
+  ],
+  "weights": [
+   1,
+   0
+  ]
+ },
+ {
+  "name": "Epsilon-1-child-70-30",
+  "parents": [
+   "epsilon-f",
+   "epsilon-m"
+  ],
+  "weights": [
+   0.7,
+   0.3
+  ]
+ },
+ {
+  "name": "Epsilon-2-child-50-50",
+  "parents": [
+   "epsilon-f",
+   "epsilon-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ]
+ },
+ {
+  "name": "Epsilon-3-child-30-70",
+  "parents": [
+   "epsilon-f",
+   "epsilon-m"
+  ],
+  "weights": [
+   0.3,
+   0.7
+  ]
+ },
+ {
+  "name": "Epsilon-4-cross",
+  "parents": [
+   "epsilon-f",
+   "epsilon-m",
+   "alpha-m"
+  ],
+  "weights": [
+   0.4,
+   0.4,
+   0.2
+  ]
+ },
+ {
+  "name": "Epsilon-5-father",
+  "parents": [
+   "epsilon-f",
+   "epsilon-m"
+  ],
+  "weights": [
+   0,
+   1
+  ]
+ }
+]
