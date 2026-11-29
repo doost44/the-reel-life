@@ -235,6 +235,43 @@ export function lighting(verts, tris, light = [-0.45, -0.55, -0.7]) {
 // smoothed skin, lit as an object, on a pale ground with a soft shadow.
 export const MASK_LOOK = { bg: 238, edge: 1.2, smooth: 0.35, light: 0.6, shadow: 0.22, tint: [1, 1, 1] };
 export const WARM = [1.0, 0.87, 0.76]; // a printed, skin-like tone over the grey
+// Face regions, by their landmarks, for colour (lips, cheeks, eyes and brows).
+const REGIONS = {
+  lips: [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185, 78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191],
+  cheeks: [50, 101, 118, 117, 123, 147, 187, 205, 36, 280, 330, 347, 346, 352, 376, 411, 425, 266],
+  eyes: [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246, 263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466,
+    70, 63, 105, 66, 107, 55, 65, 52, 53, 46, 336, 296, 334, 293, 300, 285, 295, 282, 283, 276],
+};
+
+// Colour like a living face, not one tint: the skin ramp, but redder lips, a flush on the
+// cheeks, cooler and greyer eyes and brows, dark hair and stubble nearly neutral, and a
+// faint unevenness across the skin. Returns (grey value, pixel) => [r, g, b].
+function regionColour(shape, tris, W, H) {
+  const map = (list) => { const v = new Float32Array(N); for (const i of list) v[i] = 1; return pointMap(v, shape, tris, W, H); };
+  const lips = map(REGIONS.lips), cheeks = map(REGIONS.cheeks), eyes = map(REGIONS.eyes);
+  // a soft, uneven blotchiness (seeded by the face's own shape)
+  const r = seeded(Math.round(shape[0] * 97 + shape[1] * 13)), gw = Math.ceil(W / 18) + 1, gh = Math.ceil(H / 18) + 1;
+  const grid = Float32Array.from({ length: gw * gh }, () => r() * 2 - 1);
+  const blot = (x, y) => {
+    const gx = x / 18, gy = y / 18, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy;
+    const at = (a, b) => grid[Math.min(gh - 1, b) * gw + Math.min(gw - 1, a)];
+    return (at(ix, iy) * (1 - fx) + at(ix + 1, iy) * fx) * (1 - fy) + (at(ix, iy + 1) * (1 - fx) + at(ix + 1, iy + 1) * fx) * fy;
+  };
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  const mul = (c, m, t) => c.map((x, k) => x * (1 + (m[k] - 1) * t));
+  return (v, q) => {
+    const x = q % W, y = (q / W) | 0, lip = lips[q] > 0.5 ? (lips[q] - 0.5) * 2 : 0, ch = cheeks[q] > 0.5 ? (cheeks[q] - 0.5) * 2 : 0, ey = eyes[q] > 0.5 ? (eyes[q] - 0.5) * 2 : 0;
+    const base = skinTone(v), grey = [v * 1.0, v * 0.97, v * 0.95];
+    const sat = clamp(1 - 0.6 * ey - 0.55 * clamp((95 - v) / 60));
+    let c = grey.map((g, k) => g + (base[k] - g) * sat);
+    c = mul(c, [1.12, 0.84, 0.86], lip * 0.9);
+    c = mul(c, [1.05, 0.96, 0.96], ch * 0.55);
+    c = mul(c, [0.97, 0.98, 1.04], ey * 0.6);
+    const b = blot(x, y) * 0.035;
+    return [c[0] * (1 + b), c[1] * (1 - b * 0.3), c[2] * (1 - b * 0.6)];
+  };
+}
+
 // Skin from grey: the old portraits are black and white, so a face's lightness (kept
 // from its parents' photos, see grey()) is read through a ramp of real skin colours.
 const SKIN = [[0, [38, 24, 18]], [70, [92, 58, 40]], [120, [150, 104, 76]], [165, [204, 158, 125]], [215, [242, 212, 188]], [255, [252, 236, 222]]];
@@ -378,6 +415,7 @@ function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, 
   smc.filter = `blur(${look.smooth}px)`; smc.drawImage(sk, 0, 0);
   const face = smc.getImageData(0, 0, W, H).data;
   const lit = shade ? pointMap(shade, child, tris, W, H) : null;
+  const tone = look.ramp ? regionColour(child, tris, W, H) : null;
   // the shadow: the mask's outline, blurred, a little below and to the right
   const sh = new OffscreenCanvas(W, H), shc = sh.getContext('2d');
   shc.filter = 'blur(9px)'; shc.fillStyle = '#000'; shc.beginPath();
@@ -393,12 +431,12 @@ function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, 
     const v = (face[q * 4] + side) * s;
     const ground = look.bg * (1 - look.shadow * shadow[q * 4 + 3] / 255);
     if (look.cutout) { // the face alone on a clear ground, for layering (no shadow)
-      const col = look.ramp ? skinTone(Math.max(0, Math.min(255, v))) : look.tint.map((t) => v * t);
+      const col = look.ramp ? tone(Math.max(0, Math.min(255, v)), q) : look.tint.map((t) => v * t);
       for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, col[k]));
       im.data[q * 4 + 3] = Math.round(255 * m);
       continue;
     }
-    const col = look.ramp ? skinTone(Math.max(0, Math.min(255, v))) : look.tint.map((t) => v * t);
+    const col = look.ramp ? tone(Math.max(0, Math.min(255, v)), q) : look.tint.map((t) => v * t);
     for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, col[k] * m + ground * (1 - m)));
     im.data[q * 4 + 3] = 255;
   }

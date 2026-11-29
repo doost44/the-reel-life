@@ -4,15 +4,15 @@
   "parents": [
    "alpha-f",
    "alpha-m",
-   "pool-ball",
-   "pool-dubois",
-   "pool-luxun",
-   "pool-qiujin",
    "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
    "pool-rizal",
    "pool-tsuda",
-   "pool-wells",
-   "pool-zitkalasa"
+   "pool-qiujin"
   ],
   "weights": [
    0.3,
@@ -37,15 +37,15 @@
   "parents": [
    "beta-f",
    "beta-m",
-   "pool-ball",
-   "pool-dubois",
-   "pool-luxun",
-   "pool-qiujin",
    "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
    "pool-rizal",
    "pool-tsuda",
-   "pool-wells",
-   "pool-zitkalasa"
+   "pool-qiujin"
   ],
   "weights": [
    0.3,
@@ -70,15 +70,15 @@
   "parents": [
    "gamma-f",
    "gamma-m",
-   "pool-ball",
-   "pool-dubois",
-   "pool-luxun",
-   "pool-qiujin",
    "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
    "pool-rizal",
    "pool-tsuda",
-   "pool-wells",
-   "pool-zitkalasa"
+   "pool-qiujin"
   ],
   "weights": [
    0.3,
@@ -103,15 +103,15 @@
   "parents": [
    "delta-f2",
    "delta-m",
-   "pool-ball",
-   "pool-dubois",
-   "pool-luxun",
-   "pool-qiujin",
    "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
    "pool-rizal",
    "pool-tsuda",
-   "pool-wells",
-   "pool-zitkalasa"
+   "pool-qiujin"
   ],
   "weights": [
    0.3,
@@ -136,15 +136,15 @@
   "parents": [
    "epsilon-f",
    "epsilon-m",
-   "pool-ball",
-   "pool-dubois",
-   "pool-luxun",
-   "pool-qiujin",
    "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
    "pool-rizal",
    "pool-tsuda",
-   "pool-wells",
-   "pool-zitkalasa"
+   "pool-qiujin"
   ],
   "weights": [
    0.3,

@@ -110,9 +110,9 @@
   "look": "skin"
  },
  {
-  "name": "pool-ball",
+  "name": "pool-ramanujan",
   "parents": [
-   "pool-ball"
+   "pool-ramanujan"
   ],
   "weights": [
    1
@@ -132,58 +132,14 @@
   "look": "skin"
  },
  {
-  "name": "pool-luxun",
+  "name": "pool-zitkalasa",
   "parents": [
-   "pool-luxun"
+   "pool-zitkalasa"
   ],
   "weights": [
    1
   ],
   "seed": 712,
-  "look": "skin"
- },
- {
-  "name": "pool-qiujin",
-  "parents": [
-   "pool-qiujin"
-  ],
-  "weights": [
-   1
-  ],
-  "seed": 713,
-  "look": "skin"
- },
- {
-  "name": "pool-ramanujan",
-  "parents": [
-   "pool-ramanujan"
-  ],
-  "weights": [
-   1
-  ],
-  "seed": 714,
-  "look": "skin"
- },
- {
-  "name": "pool-rizal",
-  "parents": [
-   "pool-rizal"
-  ],
-  "weights": [
-   1
-  ],
-  "seed": 715,
-  "look": "skin"
- },
- {
-  "name": "pool-tsuda",
-  "parents": [
-   "pool-tsuda"
-  ],
-  "weights": [
-   1
-  ],
-  "seed": 716,
   "look": "skin"
  },
  {
@@ -194,13 +150,57 @@
   "weights": [
    1
   ],
+  "seed": 713,
+  "look": "skin"
+ },
+ {
+  "name": "pool-ball",
+  "parents": [
+   "pool-ball"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 714,
+  "look": "skin"
+ },
+ {
+  "name": "pool-luxun",
+  "parents": [
+   "pool-luxun"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 715,
+  "look": "skin"
+ },
+ {
+  "name": "pool-rizal",
+  "parents": [
+   "pool-rizal"
+  ],
+  "weights": [
+   1
+  ],
+  "seed": 716,
+  "look": "skin"
+ },
+ {
+  "name": "pool-tsuda",
+  "parents": [
+   "pool-tsuda"
+  ],
+  "weights": [
+   1
+  ],
   "seed": 717,
   "look": "skin"
  },
  {
-  "name": "pool-zitkalasa",
+  "name": "pool-qiujin",
   "parents": [
-   "pool-zitkalasa"
+   "pool-qiujin"
   ],
   "weights": [
    1
