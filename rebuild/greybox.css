@@ -25,6 +25,13 @@ body.with-sim .sim-only { display: flex; }
 .pane.template { background: #5c5c5c; color: #222; opacity: .15; align-items: flex-end; justify-content: flex-end; text-align: right; }
 /* The caste template: the offspring face, laid over the camera at the blend's strength (a crossfade for now; the real morph comes later). */
 .pane.template.has-face { background: #222 center / cover no-repeat; color: #aaa; transition: opacity .6s; }
+/* The face as points (cloud.js): the camera picture only feeds it; the box becomes a fixed frame. */
+.pane.you canvas.cloud { position: absolute; inset: 0; width: 100%; height: 100%; }
+.face.cloud-on .pane.you { background: #f4f4f2; border-color: transparent; }
+.face.cloud-on .pane.you video.live { opacity: 0; }
+.face.cloud-on .pane.template { display: none; }
+.face.cloud-on .facebox { left: 17%; right: 17%; top: 9%; bottom: calc(32px + 6%); border-color: #1f8f7a; }
+.facebox .readout { position: absolute; left: calc(100% + 10px); top: 0; font-size: 10px; line-height: 15px; color: #8a9491; white-space: pre; }
 /* The tracker's box: thin, the only line drawn on the face. */
 .facebox { position: absolute; left: 24%; right: 24%; top: 26%; bottom: calc(32px + 20%); border: 1px solid var(--mark); pointer-events: none; }
 #screen[data-outcome="invalid"] .facebox { border-style: dashed; }

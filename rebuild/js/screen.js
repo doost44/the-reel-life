@@ -44,6 +44,7 @@ export class Screen {
   }
 
   setBlend(v, caste) {
+    this.eye?.morph?.(caste, v); // the face as points, when it's on (cloud.js)
     const t = $('.template', this.root);
     t.style.opacity = caste ? v : 0.15;
     t.style.backgroundImage = caste ? `url(${CONFIG.faces}/templates/${caste}.png)` : '';

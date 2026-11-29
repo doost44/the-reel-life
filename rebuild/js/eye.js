@@ -10,8 +10,13 @@
 // What the wall keeps (Charlie, Nov 28): the machine's version of the visitor,
 // drawn from the tracker's points only (the shape it measured, no pixels of the
 // photo). It is handed to the wall at the proof and lives there until the show ends.
+//
+// The mirror shows the face as points (cloud.js) when the browser can: the live
+// picture is hidden and only feeds the points' colours, and the tracker box becomes a
+// fixed frame with the head's readouts.
 import { FaceReader, box, interest, restingRead, yaw } from './face.js';
 import { CONFIG } from './config.js';
+import { FaceCloud, canCloud } from './cloud.js';
 
 const KEEP_FRAMES = 18, FRAME_EVERY = 2.5, FRAME_W = 120, FRAME_H = 150;
 
@@ -26,6 +31,7 @@ export class Eye {
       this.stage = s.stage;
       if (s.stage === 'proof' && this.lastFace) this.bus.emit('face.kept', { url: this.sketch(this.lastFace) });
       if (['wipe', 'reset', 'idle'].includes(s.stage)) this.clear();
+      if (['reset', 'idle'].includes(s.stage)) this.cloud?.reset();
     });
     bus.on('face.anchor', () => this.reader.reanchor());
   }
@@ -53,6 +59,29 @@ export class Eye {
     if (!this.pane || this.video.parentNode === this.pane) return;
     this.video.className = 'live';
     this.pane.prepend(this.video);
+    if (CONFIG.cloud && canCloud()) this.startCloud();
+  }
+
+  async startCloud() {
+    try {
+      this.cloud = new FaceCloud(this.video);
+      await this.cloud.load();
+      this.pane.prepend(this.cloud.canvas);
+      this.pane.parentNode.classList.add('cloud-on');
+      if (this.outline) { this.outline.removeAttribute('style'); this.outline.classList.add('tracking'); }
+      this.readout = document.createElement('span'); this.readout.className = 'readout';
+      this.outline?.append(this.readout);
+      if (this.pending) this.cloud.morph(...this.pending);
+    } catch (e) {
+      console.error('Face as points could not start; showing the camera picture:', e);
+      this.cloud = null;
+    }
+  }
+
+  // Where the mirror's face is heading (from the screen's blend): the caste's face, by its share.
+  morph(caste, share) {
+    this.pending = [caste, share];
+    this.cloud?.ready && this.cloud.morph(caste, share);
   }
 
   async start() {
@@ -83,10 +112,14 @@ export class Eye {
   }
 
   loop() {
-    let last = 0, lastT = 0;
+    let last = 0, lastT = 0, lastDraw = performance.now();
     const step = () => {
       requestAnimationFrame(step);
       const now = performance.now();
+      if (this.cloud?.ready) { // the points draw every frame; the tracker runs at its own pace below
+        this.cloud.fit(this.pane.clientWidth, this.pane.clientHeight);
+        this.cloud.render((now - lastDraw) / 1000); lastDraw = now;
+      }
       if (now - last < 45 || this.video.readyState < 2) return; // about 20 a second is plenty
       last = now;
       const t = Math.max(now, lastT + 1); lastT = t; // MediaPipe wants its clock to move forward
@@ -103,10 +136,18 @@ export class Eye {
       this.face = face;
       if (face && ['you', 'assessing', 'sorted', 'task'].includes(this.stage)) this.lastFace = face;
       for (const { type, data } of this.reader.feed(face, now / 1000)) this.bus.emit(type, data);
-      this.drawBox(face);
+      if (this.cloud?.ready) { this.cloud.update(face); this.showReadout(); } else this.drawBox(face);
       if (face && this.stage === 'assessing') this.keep(face, now / 1000);
     };
     requestAnimationFrame(step);
+  }
+
+  // Beside the fixed frame: what the machine reads off the head, and how far it has gone.
+  showReadout() {
+    if (!this.readout) return;
+    const f = (v) => `${v < 0 ? '-' : '+'}${Math.abs(v).toFixed(1).padStart(5, '0')}°`, c = this.cloud;
+    const name = c.caste && c.share > 0.005 ? `you → ${c.caste.toLowerCase()}` : 'you';
+    this.readout.textContent = `${name}\nyaw   ${f(c.yaw)}\npitch ${f(c.pitch)}\nmorph ${c.share.toFixed(2)}`;
   }
 
   // The box around the face, mapped from the picture onto the pane (the picture fills
