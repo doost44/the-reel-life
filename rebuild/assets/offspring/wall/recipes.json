@@ -14,7 +14,7 @@
    0.6048507201252505
   ],
   "seed": 1932,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Alpha-02",
@@ -31,7 +31,7 @@
    0.6650545727694407
   ],
   "seed": 1933,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Alpha-03",
@@ -48,7 +48,7 @@
    0.6503505704691633
   ],
   "seed": 1934,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Alpha-04",
@@ -65,7 +65,7 @@
    0.5076190895633772
   ],
   "seed": 1935,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Beta-01",
@@ -82,7 +82,7 @@
    0.5360436298651621
   ],
   "seed": 1936,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Beta-02",
@@ -99,7 +99,7 @@
    0.4537703605601564
   ],
   "seed": 1937,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Beta-03",
@@ -116,7 +116,7 @@
    0.49244852547999474
   ],
   "seed": 1938,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Beta-04",
@@ -133,7 +133,7 @@
    0.6969954577507451
   ],
   "seed": 1939,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Beta-05",
@@ -150,7 +150,7 @@
    0.6454299538163468
   ],
   "seed": 1940,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Beta-06",
@@ -167,7 +167,7 @@
    0.4911177568370476
   ],
   "seed": 1941,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Beta-07",
@@ -184,7 +184,7 @@
    0.46727289946284145
   ],
   "seed": 1942,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Beta-08",
@@ -201,7 +201,7 @@
    0.6310586559819058
   ],
   "seed": 1943,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-01",
@@ -218,7 +218,7 @@
    0.6121318538440391
   ],
   "seed": 1944,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-02",
@@ -235,7 +235,7 @@
    0.6179742945590988
   ],
   "seed": 1945,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-03",
@@ -252,7 +252,7 @@
    0.48585503397043794
   ],
   "seed": 1946,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-04",
@@ -269,7 +269,7 @@
    0.6587672719033435
   ],
   "seed": 1947,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-05",
@@ -286,7 +286,7 @@
    0.6501836011884734
   ],
   "seed": 1948,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-06",
@@ -303,7 +303,7 @@
    0.7999733660602941
   ],
   "seed": 1949,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-07",
@@ -320,7 +320,7 @@
    0.6113258799305186
   ],
   "seed": 1950,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-08",
@@ -337,7 +337,7 @@
    0.6960232525365427
   ],
   "seed": 1951,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-09",
@@ -354,7 +354,7 @@
    0.7429065764648839
   ],
   "seed": 1952,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma-10",
@@ -371,7 +371,7 @@
    0.7118792230496183
   ],
   "seed": 1953,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-01",
@@ -388,7 +388,7 @@
    0.6432909976458177
   ],
   "seed": 1954,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-02",
@@ -405,7 +405,7 @@
    0.5100469042779878
   ],
   "seed": 1955,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-03",
@@ -422,7 +422,7 @@
    0.5772842696635052
   ],
   "seed": 1956,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-04",
@@ -439,7 +439,7 @@
    0.7219619766110554
   ],
   "seed": 1957,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-05",
@@ -456,7 +456,7 @@
    0.7522055567940698
   ],
   "seed": 1958,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-06",
@@ -473,7 +473,7 @@
    0.7037518928991631
   ],
   "seed": 1959,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-07",
@@ -490,7 +490,7 @@
    0.5283372801495716
   ],
   "seed": 1960,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-08",
@@ -507,7 +507,7 @@
    0.77637259720359
   ],
   "seed": 1961,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-09",
@@ -524,7 +524,7 @@
    0.713749336428009
   ],
   "seed": 1962,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-10",
@@ -541,7 +541,7 @@
    0.550120243546553
   ],
   "seed": 1963,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-11",
@@ -558,7 +558,7 @@
    0.5434983166633174
   ],
   "seed": 1964,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta-12",
@@ -575,7 +575,7 @@
    0.6835179146612063
   ],
   "seed": 1965,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-01",
@@ -592,7 +592,7 @@
    0.5432017249753699
   ],
   "seed": 1966,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-02",
@@ -609,7 +609,7 @@
    0.7265773407416418
   ],
   "seed": 1967,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-03",
@@ -626,7 +626,7 @@
    0.7769871973199769
   ],
   "seed": 1968,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-04",
@@ -643,7 +643,7 @@
    0.7484356181928888
   ],
   "seed": 1969,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-05",
@@ -660,7 +660,7 @@
    0.7798167202388868
   ],
   "seed": 1970,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-06",
@@ -677,7 +677,7 @@
    0.7993669283809139
   ],
   "seed": 1971,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-07",
@@ -694,7 +694,7 @@
    0.47418584960978477
   ],
   "seed": 1972,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-08",
@@ -711,7 +711,7 @@
    0.6571692563826218
   ],
   "seed": 1973,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-09",
@@ -728,7 +728,7 @@
    0.6711979293962941
   ],
   "seed": 1974,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-10",
@@ -745,7 +745,7 @@
    0.557926109735854
   ],
   "seed": 1975,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-11",
@@ -762,7 +762,7 @@
    0.7060133103979751
   ],
   "seed": 1976,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-12",
@@ -779,7 +779,7 @@
    0.46114323718938977
   ],
   "seed": 1977,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-13",
@@ -796,7 +796,7 @@
    0.557673569000326
   ],
   "seed": 1978,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon-14",
@@ -813,6 +813,6 @@
    0.649260347452946
   ],
   "seed": 1979,
-  "look": "skin"
+  "look": "rendered"
  }
 ]

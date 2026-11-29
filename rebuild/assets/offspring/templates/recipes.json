@@ -28,7 +28,7 @@
    0.044444444444444446
   ],
   "seed": 500,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Beta",
@@ -59,7 +59,7 @@
    0.044444444444444446
   ],
   "seed": 501,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Gamma",
@@ -90,7 +90,7 @@
    0.044444444444444446
   ],
   "seed": 502,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Delta",
@@ -121,7 +121,7 @@
    0.044444444444444446
   ],
   "seed": 503,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Epsilon",
@@ -152,7 +152,7 @@
    0.044444444444444446
   ],
   "seed": 504,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "Invalid",
@@ -181,6 +181,6 @@
    0.1
   ],
   "seed": 599,
-  "look": "skin"
+  "look": "rendered"
  }
 ]

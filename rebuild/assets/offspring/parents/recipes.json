@@ -8,7 +8,7 @@
    1
   ],
   "seed": 700,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "alpha-m",
@@ -19,7 +19,7 @@
    1
   ],
   "seed": 701,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "beta-f",
@@ -30,7 +30,7 @@
    1
   ],
   "seed": 702,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "beta-m",
@@ -41,7 +41,7 @@
    1
   ],
   "seed": 703,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "gamma-f",
@@ -52,7 +52,7 @@
    1
   ],
   "seed": 704,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "gamma-m",
@@ -63,7 +63,7 @@
    1
   ],
   "seed": 705,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "delta-f2",
@@ -74,7 +74,7 @@
    1
   ],
   "seed": 706,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "delta-m",
@@ -85,7 +85,7 @@
    1
   ],
   "seed": 707,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "epsilon-f",
@@ -96,7 +96,7 @@
    1
   ],
   "seed": 708,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "epsilon-m",
@@ -107,7 +107,7 @@
    1
   ],
   "seed": 709,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "pool-ramanujan",
@@ -118,7 +118,7 @@
    1
   ],
   "seed": 710,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "pool-dubois",
@@ -129,7 +129,7 @@
    1
   ],
   "seed": 711,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "pool-zitkalasa",
@@ -140,7 +140,7 @@
    1
   ],
   "seed": 712,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "pool-wells",
@@ -151,7 +151,7 @@
    1
   ],
   "seed": 713,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "pool-ball",
@@ -162,7 +162,7 @@
    1
   ],
   "seed": 714,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "pool-luxun",
@@ -173,7 +173,7 @@
    1
   ],
   "seed": 715,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "pool-rizal",
@@ -184,7 +184,7 @@
    1
   ],
   "seed": 716,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "pool-tsuda",
@@ -195,7 +195,7 @@
    1
   ],
   "seed": 717,
-  "look": "skin"
+  "look": "rendered"
  },
  {
   "name": "pool-qiujin",
@@ -206,6 +206,6 @@
    1
   ],
   "seed": 718,
-  "look": "skin"
+  "look": "rendered"
  }
 ]

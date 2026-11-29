@@ -214,7 +214,8 @@ function pointMap(values, shape, tris, W, H) {
 
 // How the canonical face's surface faces a light (0 to 1 per point): light from
 // the upper left and in front, so each face reads as a lit object, not a photo.
-export function lighting(verts, tris, light = [-0.45, -0.55, -0.7]) {
+// The canonical face's normals, one per point, turned to face the camera (-z).
+function normals(verts, tris) {
   const n = new Float32Array(N * 3);
   for (let t = 0; t < tris.length; t += 3) {
     const [a, b, c] = [tris[t], tris[t + 1], tris[t + 2]].map((i) => [verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]]);
@@ -222,19 +223,79 @@ export function lighting(verts, tris, light = [-0.45, -0.55, -0.7]) {
     const f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     for (const i of [tris[t], tris[t + 1], tris[t + 2]]) for (let k = 0; k < 3; k++) n[i * 3 + k] += f[k];
   }
-  const L = Math.hypot(...light), l = light.map((x) => x / L);
-  let flip = 0; // the triangles' winding decides which way is out: make the nose tip face the camera
-  { const i = 1, len = Math.hypot(n[3], n[4], n[5]); flip = n[i * 3 + 2] / len > 0 ? -1 : 1; }
-  return Float32Array.from({ length: N }, (_, i) => {
-    const len = Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1;
-    return Math.max(0, flip * (n[i * 3] * l[0] + n[i * 3 + 1] * l[1] + n[i * 3 + 2] * l[2]) / len);
-  });
+  // the triangles' winding decides which way is out: make the nose tip face the camera
+  const flip = n[1 * 3 + 2] > 0 ? -1 : 1;
+  for (let i = 0; i < N; i++) {
+    const len = (Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1) * flip;
+    for (let k = 0; k < 3; k++) n[i * 3 + k] /= len;
+  }
+  return n;
+}
+const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+const KEY = [-0.45, -0.55, -0.7]; // the key light: above, to the left, in front
+
+// How much light each point catches from the key light (plain diffuse).
+export function lighting(verts, tris, light = KEY) {
+  const n = normals(verts, tris), l = unit(light);
+  return Float32Array.from({ length: N }, (_, i) => Math.max(0, n[i * 3] * l[0] + n[i * 3 + 1] * l[1] + n[i * 3 + 2] * l[2]));
+}
+
+// The rendered look (Charlie, Nov 29, after the Selves_V3 avatars): a sheen where the key
+// light glances off the skin (forehead, nose, cheekbones, lips), and a thin cool rim of
+// light from behind along the edges, like a CG head in a studio.
+export function gloss(verts, tris, light = KEY, shine = 14) {
+  const n = normals(verts, tris), h = unit(unit(light).map((x, k) => x + [0, 0, -1][k]));
+  const spec = new Float32Array(N), rim = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const [x, y, z] = [n[i * 3], n[i * 3 + 1], n[i * 3 + 2]];
+    spec[i] = Math.max(0, x * h[0] + y * h[1] + z * h[2]) ** shine;
+    rim[i] = (1 - Math.min(1, Math.abs(z))) ** 2.5;
+  }
+  return { spec, rim };
 }
 
 // The printed-mask look (after Stranger Visions): cut crisply at the face's edge,
 // smoothed skin, lit as an object, on a pale ground with a soft shadow.
 export const MASK_LOOK = { bg: 238, edge: 1.2, smooth: 0.35, light: 0.6, shadow: 0.22, tint: [1, 1, 1] };
 export const WARM = [1.0, 0.87, 0.76]; // a printed, skin-like tone over the grey
+// The cold, rendered grade (Charlie, Nov 29): the cool, washed-out colour of a webcam face
+// under screen light, and the waxy, lit skin of a CG head (Selves_V3). Goes on top of the
+// skin look: { ...MASK_LOOK, ramp: true, ...RENDERED }, with gloss() passed as gloss.
+//   sat    how much colour is left (1 = all)
+//   cold   how far the shadows go blue-grey and the lights go cool
+//   wax    edge-keeping smoothing of the skin (0 = none), so pores go but eyes and mouth stay sharp
+//   spec   the sheen's strength; rim the edge light's
+export const RENDERED = { sat: 0.72, cold: 1.3, wax: 1, spec: 0.38, rim: 0.14, light: 0.72 };
+
+// The cold grade on one colour (0-255 each). shadow (0-1): how far the pixel is turned
+// from the key light. The cool goes into the shadows, as if lit by a screen, and the
+// colour is washed out but each face keeps its own lightness, so tone never flattens.
+function coldGrade([r, g, b], sat, cold, shadow) {
+  const y = 0.299 * r + 0.587 * g + 0.114 * b;
+  const keep = sat + (1 - sat) * 0.45 * Math.max(0, Math.min(1, (130 - y) / 90)); // deep skin keeps more of its colour, so it never goes ashen
+  let c = [r, g, b].map((x) => y + (x - y) * keep);
+  const cool = [0.975, 0.995, 1.035], deep = [0.94, 0.99, 1.08];
+  c = c.map((x, k) => x * (1 + (cool[k] - 1) * cold) * (1 + (deep[k] - 1) * shadow * cold));
+  const y2 = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+  return c.map((x) => (x * y) / (y2 || 1));
+}
+
+// Smooths the skin but keeps its edges (a bilateral filter): nearby pixels of a similar
+// grey are averaged, so pores and grain melt while the eyes, brows and lips stay crisp.
+function waxy(v, W, H, amount) {
+  const rad = Math.max(2, Math.round((3 * W) / 300)), ss = rad * 0.6, sr = 14 * amount, out = new Float32Array(W * H);
+  const ws = []; for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++) ws.push([dx, dy, Math.exp(-(dx * dx + dy * dy) / (2 * ss * ss))]);
+  const range = Float32Array.from({ length: 256 }, (_, d) => Math.exp(-(d * d) / (2 * sr * sr)));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = v[y * W + x]; let t = 0, w = 0;
+    for (const [dx, dy, g] of ws) {
+      const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+      const u = v[yy * W + xx], k = g * range[Math.min(255, Math.abs(u - c) | 0)]; t += u * k; w += k;
+    }
+    out[y * W + x] = t / w;
+  }
+  return out;
+}
 // Face regions, by their landmarks, for colour (lips, cheeks, eyes and brows).
 const REGIONS = {
   lips: [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185, 78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191],
@@ -370,14 +431,15 @@ function whitePoint(img) {
 //   ownSide   how much each half keeps its own skin (0 = averaged with its mirror)
 //   seed      small seeded left/right quirks, plus light falling a little from one side
 //   look      MASK_LOOK (with shade from lighting()) for the printed mask; null for the flat grey
-export function offspring({ parents, weights, shapeWeights = weights, tris, mirror = null, symmetry = 0.6, ownSide = 0.3, seed = null, look = null, shade = null, W = 300, H = 375, bg = 34, feather = 14 }) {
+//             (add RENDERED, with gloss from gloss(), for the cold rendered look)
+export function offspring({ parents, weights, shapeWeights = weights, tris, mirror = null, symmetry = 0.6, ownSide = 0.3, seed = null, look = null, shade = null, gloss = null, W = 300, H = 375, bg = 34, feather = 14 }) {
   const shapes = parents.map((p) => align(p.front ?? p.points, W, H));
   let child = mixShapes(shapes, shapeWeights);
   if (mirror) child = symmetric(child, mirror, W, symmetry);
   const r = seed == null ? null : seeded(seed ^ 0x5eed);
   if (r) child = quirks(child, seed, W, H);
   const light = r ? (r() * 2 - 1) * 7 : 0; // grey levels brighter on one side than the other
-  if (look) return printed({ parents, weights, child, tris, mirror, ownSide, look, shade, light, W, H });
+  if (look) return printed({ parents, weights, child, tris, mirror, ownSide, look, shade, gloss, light, W, H });
   const mask = ovalMask(child, W, H, feather);
   const acc = new Float32Array(W * H), wsum = new Float32Array(W * H);
   parents.forEach((p, j) => {
@@ -398,7 +460,7 @@ export function offspring({ parents, weights, shapeWeights = weights, tris, mirr
 }
 
 // The printed mask: the same skins on the same shape, then smoothed, lit and cut out.
-function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, light, W, H }) {
+function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, gloss, light, W, H }) {
   const mask = ovalMask(child, W, H, look.edge, 1);
   const acc = new Float32Array(W * H), wsum = new Float32Array(W * H);
   parents.forEach((p, j) => {
@@ -413,8 +475,20 @@ function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, 
   sc.putImageData(si, 0, 0);
   const sm = new OffscreenCanvas(W, H), smc = sm.getContext('2d');
   smc.filter = `blur(${look.smooth}px)`; smc.drawImage(sk, 0, 0);
-  const face = smc.getImageData(0, 0, W, H).data;
+  const blurred = smc.getImageData(0, 0, W, H).data;
+  let face = Float32Array.from({ length: W * H }, (_, q) => blurred[q * 4]);
+  if (look.wax) face = waxy(face, W, H, look.wax);
   const lit = shade ? pointMap(shade, child, tris, W, H) : null;
+  const spec = gloss && look.spec ? pointMap(gloss.spec, child, tris, W, H) : null;
+  const rim = gloss && look.rim ? pointMap(gloss.rim, child, tris, W, H) : null;
+  // the finished colour of one pixel: skin colour, then the cold grade, then the sheen and rim
+  const colour = (v, q) => {
+    let col = look.ramp ? tone(Math.max(0, Math.min(255, v)), q) : look.tint.map((t) => v * t);
+    if (look.sat != null || look.cold) col = coldGrade(col, look.sat ?? 1, look.cold ?? 0, lit ? Math.max(0, Math.min(1, 1.15 - lit[q] * 1.3)) : 0.5);
+    if (spec) { const s = Math.max(0, spec[q] - 0.25) / 0.75; col = col.map((x, k) => x + (255 - x) * s * s * look.spec * [0.96, 0.99, 1][k]); }
+    if (rim) col = col.map((x, k) => x + (255 - x) * rim[q] * rim[q] * look.rim * [0.82, 0.92, 1][k]);
+    return col;
+  };
   const tone = look.ramp ? regionColour(child, tris, W, H) : null;
   // the shadow: the mask's outline, blurred, a little below and to the right
   const sh = new OffscreenCanvas(W, H), shc = sh.getContext('2d');
@@ -428,15 +502,15 @@ function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, 
     const m = mask[q] * Math.min(1, (wsum[q] / total) * 4);
     const x = q % W, side = light * (x / W * 2 - 1);
     const s = lit ? 1 - look.light + look.light * 1.35 * lit[q] : 1;
-    const v = (face[q * 4] + side) * s;
+    const v = (face[q] + side) * s;
     const ground = look.bg * (1 - look.shadow * shadow[q * 4 + 3] / 255);
     if (look.cutout) { // the face alone on a clear ground, for layering (no shadow)
-      const col = look.ramp ? tone(Math.max(0, Math.min(255, v)), q) : look.tint.map((t) => v * t);
+      const col = colour(v, q);
       for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, col[k]));
       im.data[q * 4 + 3] = Math.round(255 * m);
       continue;
     }
-    const col = look.ramp ? tone(Math.max(0, Math.min(255, v)), q) : look.tint.map((t) => v * t);
+    const col = colour(v, q);
     for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, col[k] * m + ground * (1 - m)));
     im.data[q * 4 + 3] = 255;
   }

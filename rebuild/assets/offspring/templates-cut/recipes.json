@@ -28,7 +28,7 @@
    0.044444444444444446
   ],
   "seed": 500,
-  "look": "cutout",
+  "look": "rendered-cutout",
   "W": 600,
   "H": 750
  },
@@ -61,7 +61,7 @@
    0.044444444444444446
   ],
   "seed": 501,
-  "look": "cutout",
+  "look": "rendered-cutout",
   "W": 600,
   "H": 750
  },
@@ -94,7 +94,7 @@
    0.044444444444444446
   ],
   "seed": 502,
-  "look": "cutout",
+  "look": "rendered-cutout",
   "W": 600,
   "H": 750
  },
@@ -127,7 +127,7 @@
    0.044444444444444446
   ],
   "seed": 503,
-  "look": "cutout",
+  "look": "rendered-cutout",
   "W": 600,
   "H": 750
  },
@@ -160,7 +160,7 @@
    0.044444444444444446
   ],
   "seed": 504,
-  "look": "cutout",
+  "look": "rendered-cutout",
   "W": 600,
   "H": 750
  },
@@ -191,7 +191,7 @@
    0.1
   ],
   "seed": 599,
-  "look": "cutout",
+  "look": "rendered-cutout",
   "W": 600,
   "H": 750
  }
