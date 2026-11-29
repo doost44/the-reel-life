@@ -209,20 +209,49 @@ function pointMap(values, shape, tris, W, H) {
   return m;
 }
 
-// Makes a shape symmetric about the frame's centre line (x = W/2).
-function symmetric(shape, mirror, W) {
+// Pulls a shape towards its mirror image about the frame's centre line (x = W/2).
+// amount 1 is a perfect mirror; less keeps some of the parents' own lopsidedness.
+function symmetric(shape, mirror, W, amount = 1) {
   const out = new Float32Array(N * 2);
   for (let i = 0; i < N; i++) {
     const j = mirror[i];
-    out[i * 2] = (shape[i * 2] + (W - shape[j * 2])) / 2;
-    out[i * 2 + 1] = (shape[i * 2 + 1] + shape[j * 2 + 1]) / 2;
+    const sx = (shape[i * 2] + (W - shape[j * 2])) / 2, sy = (shape[i * 2 + 1] + shape[j * 2 + 1]) / 2;
+    out[i * 2] = shape[i * 2] + (sx - shape[i * 2]) * amount;
+    out[i * 2 + 1] = shape[i * 2 + 1] + (sy - shape[i * 2 + 1]) * amount;
+  }
+  return out;
+}
+
+export function seeded(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; }; }
+
+// Small left/right differences, each side on its own: one eye a touch higher, a
+// brow lifted, a mouth corner up, the nose off centre, one jaw wider. Each nudge
+// moves the points near a landmark, fading out with distance. strength 1 is subtle.
+const QUIRKS = [
+  { at: [33, 133], dx: 0.004, dy: 0.012 }, { at: [362, 263], dx: 0.004, dy: 0.012 }, // eyes
+  { at: [105], dx: 0.004, dy: 0.016 }, { at: [334], dx: 0.004, dy: 0.016 },           // brows
+  { at: [61], dx: 0.006, dy: 0.014 }, { at: [291], dx: 0.006, dy: 0.014 },            // mouth corners
+  { at: [1], dx: 0.010, dy: 0.003 },                                                  // nose tip
+  { at: [172], dx: 0.016, dy: 0.006 }, { at: [397], dx: 0.016, dy: 0.006 },           // jaw
+];
+export function quirks(shape, seed, W, H, strength = 1) {
+  const r = seeded(seed), out = Float32Array.from(shape), reach = 0.07 * W;
+  for (const q of QUIRKS) {
+    const cx = q.at.reduce((t, i) => t + shape[i * 2], 0) / q.at.length, cy = q.at.reduce((t, i) => t + shape[i * 2 + 1], 0) / q.at.length;
+    const mx = (r() * 2 - 1) * q.dx * W * strength, my = (r() * 2 - 1) * q.dy * H * strength;
+    for (let i = 0; i < N; i++) {
+      const f = Math.exp(-((shape[i * 2] - cx) ** 2 + (shape[i * 2 + 1] - cy) ** 2) / (2 * reach * reach));
+      out[i * 2] += mx * f; out[i * 2 + 1] += my * f;
+    }
   }
   return out;
 }
 
 // A parent's skin on the child's shape, turned straight on: its own side where it
 // faces the camera, its mirror image where it was turned away.
-function frontSkin(p, child, tris, mirror, W, H) {
+// ownSide (0 to 0.5) leans each side towards its own skin where the photo shows it
+// well, so the two halves keep their own marks instead of copying each other.
+function frontSkin(p, child, tris, mirror, W, H, ownSide = 0) {
   const own = warp(p.img, p.points, child, tris, W, H);
   if (!p.trust) return own;
   const swapped = Float32Array.from({ length: N * 2 }, (_, k) => p.points[mirror[k >> 1] * 2 + (k & 1)]);
@@ -230,7 +259,7 @@ function frontSkin(p, child, tris, mirror, W, H) {
   const trust = pointMap(p.trust, child, tris, W, H);
   const a = own.getContext('2d').getImageData(0, 0, W, H), b = flipped.getContext('2d').getImageData(0, 0, W, H);
   for (let q = 0; q < W * H; q++) {
-    const t = trust[q], ca = a.data[q * 4 + 3] / 255, cb = b.data[q * 4 + 3] / 255;
+    const t0 = trust[q], t = t0 + ownSide * 2 * Math.min(t0, 1 - t0), ca = a.data[q * 4 + 3] / 255, cb = b.data[q * 4 + 3] / 255;
     const wa = t * ca, wb = (1 - t) * cb, s = wa + wb;
     if (!s) continue;
     for (let k = 0; k < 3; k++) a.data[q * 4 + k] = (a.data[q * 4 + k] * wa + b.data[q * 4 + k] * wb) / s;
@@ -250,23 +279,30 @@ export function prepare({ img, points3 }, verts) {
 
 // A child of the parents (each from prepare()); weights sum to 1. shapeWeights
 // (optional) lets the shape come from different parents than the skin. With a
-// mirror map the child is straight on and symmetric, like a reconstruction.
-export function offspring({ parents, weights, shapeWeights = weights, tris, mirror = null, W = 300, H = 375, bg = 34, feather = 14 }) {
+// mirror map the child is straight on and mostly symmetric, like a reconstruction.
+// So it never reads as a perfect mirror (the same steps the visitor's face goes through):
+//   symmetry  how far the shape is pulled to its mirror (1 = perfect)
+//   ownSide   how much each half keeps its own skin (0 = averaged with its mirror)
+//   seed      small seeded left/right quirks, plus light falling a little from one side
+export function offspring({ parents, weights, shapeWeights = weights, tris, mirror = null, symmetry = 0.6, ownSide = 0.3, seed = null, W = 300, H = 375, bg = 34, feather = 14 }) {
   const shapes = parents.map((p) => align(p.front ?? p.points, W, H));
   let child = mixShapes(shapes, shapeWeights);
-  if (mirror) child = symmetric(child, mirror, W);
+  if (mirror) child = symmetric(child, mirror, W, symmetry);
+  const r = seed == null ? null : seeded(seed ^ 0x5eed);
+  if (r) child = quirks(child, seed, W, H);
+  const light = r ? (r() * 2 - 1) * 7 : 0; // grey levels brighter on one side than the other
   const mask = ovalMask(child, W, H, feather);
   const acc = new Float32Array(W * H), wsum = new Float32Array(W * H);
   parents.forEach((p, j) => {
     if (!weights[j]) return;
-    const skin = mirror ? frontSkin(p, child, tris, mirror, W, H) : warp(p.img, p.points, child, tris, W, H);
+    const skin = mirror ? frontSkin(p, child, tris, mirror, W, H, ownSide) : warp(p.img, p.points, child, tris, W, H);
     const { g, cover } = grey(skin, mask, W, H);
     for (let q = 0; q < W * H; q++) { acc[q] += g[q] * weights[j] * cover[q]; wsum[q] += weights[j] * cover[q]; }
   });
   const total = weights.reduce((a, b) => a + b, 0);
   const out = new OffscreenCanvas(W, H), ctx = out.getContext('2d'), im = ctx.createImageData(W, H);
   for (let q = 0; q < W * H; q++) {
-    const m = mask[q] * Math.min(1, wsum[q] / total), face = wsum[q] ? acc[q] / wsum[q] : bg;
+    const m = mask[q] * Math.min(1, wsum[q] / total), face = wsum[q] ? acc[q] / wsum[q] + light * ((q % W) / W * 2 - 1) : bg;
     const v = Math.max(0, Math.min(255, face * m + bg * (1 - m)));
     im.data[q * 4] = im.data[q * 4 + 1] = im.data[q * 4 + 2] = v; im.data[q * 4 + 3] = 255;
   }

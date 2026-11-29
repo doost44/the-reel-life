@@ -8,7 +8,8 @@
   "weights": [
    1,
    0
-  ]
+  ],
+  "seed": 7000
  },
  {
   "name": "Alpha-1-child-70-30",
@@ -19,7 +20,8 @@
   "weights": [
    0.7,
    0.3
-  ]
+  ],
+  "seed": 7001
  },
  {
   "name": "Alpha-2-child-50-50",
@@ -30,7 +32,8 @@
   "weights": [
    0.5,
    0.5
-  ]
+  ],
+  "seed": 7002
  },
  {
   "name": "Alpha-3-child-30-70",
@@ -41,7 +44,8 @@
   "weights": [
    0.3,
    0.7
-  ]
+  ],
+  "seed": 7003
  },
  {
   "name": "Alpha-4-cross",
@@ -54,7 +58,8 @@
    0.4,
    0.4,
    0.2
-  ]
+  ],
+  "seed": 7004
  },
  {
   "name": "Alpha-5-father",
@@ -65,7 +70,8 @@
   "weights": [
    0,
    1
-  ]
+  ],
+  "seed": 7005
  },
  {
   "name": "Beta-0-mother",
@@ -76,7 +82,8 @@
   "weights": [
    1,
    0
-  ]
+  ],
+  "seed": 7006
  },
  {
   "name": "Beta-1-child-70-30",
@@ -87,7 +94,8 @@
   "weights": [
    0.7,
    0.3
-  ]
+  ],
+  "seed": 7007
  },
  {
   "name": "Beta-2-child-50-50",
@@ -98,7 +106,8 @@
   "weights": [
    0.5,
    0.5
-  ]
+  ],
+  "seed": 7008
  },
  {
   "name": "Beta-3-child-30-70",
@@ -109,7 +118,8 @@
   "weights": [
    0.3,
    0.7
-  ]
+  ],
+  "seed": 7009
  },
  {
   "name": "Beta-4-cross",
@@ -122,7 +132,8 @@
    0.4,
    0.4,
    0.2
-  ]
+  ],
+  "seed": 7010
  },
  {
   "name": "Beta-5-father",
@@ -133,7 +144,8 @@
   "weights": [
    0,
    1
-  ]
+  ],
+  "seed": 7011
  },
  {
   "name": "Gamma-0-mother",
@@ -144,7 +156,8 @@
   "weights": [
    1,
    0
-  ]
+  ],
+  "seed": 7012
  },
  {
   "name": "Gamma-1-child-70-30",
@@ -155,7 +168,8 @@
   "weights": [
    0.7,
    0.3
-  ]
+  ],
+  "seed": 7013
  },
  {
   "name": "Gamma-2-child-50-50",
@@ -166,7 +180,8 @@
   "weights": [
    0.5,
    0.5
-  ]
+  ],
+  "seed": 7014
  },
  {
   "name": "Gamma-3-child-30-70",
@@ -177,7 +192,8 @@
   "weights": [
    0.3,
    0.7
-  ]
+  ],
+  "seed": 7015
  },
  {
   "name": "Gamma-4-cross",
@@ -190,7 +206,8 @@
    0.4,
    0.4,
    0.2
-  ]
+  ],
+  "seed": 7016
  },
  {
   "name": "Gamma-5-father",
@@ -201,7 +218,8 @@
   "weights": [
    0,
    1
-  ]
+  ],
+  "seed": 7017
  },
  {
   "name": "Delta-0-mother",
@@ -212,7 +230,8 @@
   "weights": [
    1,
    0
-  ]
+  ],
+  "seed": 7018
  },
  {
   "name": "Delta-1-child-70-30",
@@ -223,7 +242,8 @@
   "weights": [
    0.7,
    0.3
-  ]
+  ],
+  "seed": 7019
  },
  {
   "name": "Delta-2-child-50-50",
@@ -234,7 +254,8 @@
   "weights": [
    0.5,
    0.5
-  ]
+  ],
+  "seed": 7020
  },
  {
   "name": "Delta-3-child-30-70",
@@ -245,7 +266,8 @@
   "weights": [
    0.3,
    0.7
-  ]
+  ],
+  "seed": 7021
  },
  {
   "name": "Delta-4-cross",
@@ -258,7 +280,8 @@
    0.4,
    0.4,
    0.2
-  ]
+  ],
+  "seed": 7022
  },
  {
   "name": "Delta-5-father",
@@ -269,7 +292,8 @@
   "weights": [
    0,
    1
-  ]
+  ],
+  "seed": 7023
  },
  {
   "name": "Epsilon-0-mother",
@@ -280,7 +304,8 @@
   "weights": [
    1,
    0
-  ]
+  ],
+  "seed": 7024
  },
  {
   "name": "Epsilon-1-child-70-30",
@@ -291,7 +316,8 @@
   "weights": [
    0.7,
    0.3
-  ]
+  ],
+  "seed": 7025
  },
  {
   "name": "Epsilon-2-child-50-50",
@@ -302,7 +328,8 @@
   "weights": [
    0.5,
    0.5
-  ]
+  ],
+  "seed": 7026
  },
  {
   "name": "Epsilon-3-child-30-70",
@@ -313,7 +340,8 @@
   "weights": [
    0.3,
    0.7
-  ]
+  ],
+  "seed": 7027
  },
  {
   "name": "Epsilon-4-cross",
@@ -326,7 +354,8 @@
    0.4,
    0.4,
    0.2
-  ]
+  ],
+  "seed": 7028
  },
  {
   "name": "Epsilon-5-father",
@@ -337,6 +366,7 @@
   "weights": [
    0,
    1
-  ]
+  ],
+  "seed": 7029
  }
 ]
