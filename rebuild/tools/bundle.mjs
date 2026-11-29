@@ -12,7 +12,8 @@ html = html.replace(/<link rel="stylesheet" href="greybox.css">/, `<style>\n${re
 // The shared preview always opens with the sim panel.
 if (process.argv.includes('--sim')) html = html.replace("params.has('sim')", 'true');
 // The preview carries MediaPipe beside it (published as mediapipe/...).
-html = html.replace("mediapipe: '../web/vendor/mediapipe'", "mediapipe: './mediapipe'");
+html = html.replace("mediapipe: '../web/vendor/mediapipe'", "mediapipe: './mediapipe'")
+  .replace("faceModel: 'face_landmarker.task'", "faceModel: 'face_landmarker.task.wasm'"); // the preview host serves only known file types
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/profile.html', readFileSync('profile.html', 'utf8'));
 process.stdout.write(html);

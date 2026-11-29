@@ -52,7 +52,7 @@ export class Eye {
       const { FaceLandmarker, FilesetResolver } = await import(`${base}/vision_bundle.mjs`);
       const files = await FilesetResolver.forVisionTasks(`${base}/wasm`);
       const options = (delegate) => ({
-        baseOptions: { modelAssetPath: `${base}/face_landmarker.task`, delegate },
+        baseOptions: { modelAssetPath: `${base}/${CONFIG.faceModel}`, delegate },
         runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true,
       });
       try { this.landmarker = await FaceLandmarker.createFromOptions(files, options('GPU')); }
