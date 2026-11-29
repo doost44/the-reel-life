@@ -17,15 +17,19 @@ import { Screen } from './js/screen.js';
 import { Wall } from './js/wall.js';
 import { CONFIG } from './js/config.js';
 import { mountSim } from './js/sim.js';
+import { Eye } from './js/eye.js';
 
-const sim = new URLSearchParams(location.search).has('sim');
+const params = new URLSearchParams(location.search);
+const sim = params.has('sim');
 
 // Sim clock: holds can run faster, but tests always run in real time.
 let t = 0, last = performance.now(), speed = 1;
 const bus = new Bus();
 const visit = new Visit(bus, () => t);
 // In the sim the "open link" goes to the bundled profile page; the QR always carries the public link.
-const screen = new Screen(document.getElementById('screen'), bus, { previewBase: sim ? 'profile.html' : null });
+// The webcam: on by itself at the exhibit, on a button in the sim (?nocam keeps it off).
+const eye = new Eye(bus);
+const screen = new Screen(document.getElementById('screen'), bus, { previewBase: sim ? 'profile.html' : null, eye });
 screen.onStage(visit.snapshot());
 setInterval(() => {
   const now = performance.now();
@@ -45,11 +49,12 @@ if (sim) {
   const panel = document.getElementById('sim'), wallview = document.getElementById('wallview');
   panel.hidden = false; wallview.hidden = false;
   new Wall(wallview, bus);   // the wall, inline beside the mirror, for testing on one screen
-  mountSim(panel, bus, visit, { screen, setSpeed: (v) => { speed = v; } });
+  mountSim(panel, bus, visit, { screen, eye, setSpeed: (v) => { speed = v; } });
 } else {
+  if (!params.has('nocam')) eye.start();
   addEventListener('keydown', (e) => { if (e.key === 'l' || e.key === 'L') bus.emit('reel.liked', {}); });
 }
-window.reel = { bus, visit };
+window.reel = { bus, visit, eye };
 </script>
 </body>
 </html>

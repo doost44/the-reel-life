@@ -7,12 +7,13 @@ import { TESTS_UI } from './tests.js';
 import { CONFIG, WALL_FACES } from './config.js';
 import { profileLink, qrSvg } from './qr.js';
 
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const ACT = { idle: '', seen: 'ENGAGE', consent: 'ENGAGE', you: 'ENGAGE', assessing: 'ENGAGE', sorted: 'RESULT', task: 'PROOF', proof: 'PROOF', wipe: 'WIPE', reset: '' };
 
 export class Screen {
-  constructor(root, bus, { voice = false, profileBase = CONFIG.profileBase, previewBase = null } = {}) {
-    this.root = root; this.bus = bus; this.voice = voice; this.profileBase = profileBase; this.previewBase = previewBase;
+  constructor(root, bus, { voice = false, profileBase = CONFIG.profileBase, previewBase = null, eye = null } = {}) {
+    this.root = root; this.bus = bus; this.voice = voice; this.profileBase = profileBase; this.previewBase = previewBase; this.eye = eye;
     this.unmount = null; this.last = null;
     root.innerHTML = `
       <div class="stage-tag"></div>
@@ -27,6 +28,7 @@ export class Screen {
       <div class="proof hidden"></div>
       <div class="takeaway hidden"><div class="qr"></div><div><b>Take your profile.</b><br>We are deleting ours.<br><a class="plink" target="_blank" rel="noopener">open link</a></div></div>
       <p class="caption"></p>`;
+    eye?.attach($('.pane.you', root), $('.facebox', root));
     bus.on('stage', (s) => this.onStage(s));
     bus.on('guess', (g) => this.onGuess(g));
     bus.on('say', ({ text }) => this.say(text));
@@ -91,7 +93,7 @@ export class Screen {
     let left = 30;
     const c = $('.task-clock', this.root); c.textContent = '30 s';
     this.clock = setInterval(() => { left--; c.textContent = `${Math.max(left, 0)} s`; }, 1000);
-    const ctx = { favourite: s.favourite ?? 'your favourite', wallFaces: WALL_FACES };
+    const ctx = { favourite: s.favourite ?? 'your favourite', wallFaces: WALL_FACES, frames: this.eye?.frames() ?? [], resting: this.eye?.resting() ?? null };
     this.unmount = TESTS_UI[caste](slot, this.bus, (result) => this.bus.emit('task.done', result), ctx);
   }
 

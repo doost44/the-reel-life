@@ -2,7 +2,7 @@
 // without a server), and copies the standalone profile page beside it.
 // Usage: node tools/bundle.mjs --sim > dist/preview.html
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-const order = ['bus', 'castes', 'stages', 'visitors', 'config', 'vendor/qrcode', 'qr', 'visit', 'tests', 'wall', 'screen', 'sim'];
+const order = ['bus', 'castes', 'stages', 'visitors', 'config', 'vendor/qrcode', 'qr', 'face', 'eye', 'visit', 'tests', 'wall', 'screen', 'sim'];
 const strip = (src) => src.replace(/^import .*$/gm, '').replace(/^export default .*$/gm, '').replace(/^export /gm, '');
 const js = order.map((m) => `// ---- js/${m}.js\n${strip(readFileSync(`js/${m}.js`, 'utf8'))}`).join('\n');
 let html = readFileSync('exhibit.html', 'utf8');
@@ -10,7 +10,9 @@ const main = html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];
 html = html.replace(/<link rel="stylesheet" href="greybox.css">/, `<style>\n${readFileSync('greybox.css', 'utf8')}</style>`)
   .replace(/<script type="module">[\s\S]*?<\/script>/, () => `<script type="module">\n${js}\n// ---- exhibit\n${strip(main)}</script>`);
 // The shared preview always opens with the sim panel.
-if (process.argv.includes('--sim')) html = html.replace("new URLSearchParams(location.search).has('sim')", 'true');
+if (process.argv.includes('--sim')) html = html.replace("params.has('sim')", 'true');
+// The preview carries MediaPipe beside it (published as mediapipe/...).
+html = html.replace("mediapipe: '../web/vendor/mediapipe'", "mediapipe: './mediapipe'");
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/profile.html', readFileSync('profile.html', 'utf8'));
 process.stdout.write(html);

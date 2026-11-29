@@ -6,6 +6,8 @@
 // Inputs on the bus: reel.liked (LIKE), head.turn {dir}, face.expression {name, score},
 // face.moved. See the Five Tests doc for the reasoning behind each test.
 
+import { machinePicks } from './face.js';
+
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const pick = (xs) => xs[Math.floor(Math.random() * xs.length)];
 const secs = (ms) => (ms / 1000).toFixed(0);
@@ -96,14 +98,18 @@ export const TESTS_UI = {
   },
 
   // ---- Beta: a CAPTCHA made of your own face, compared with the machine's picks.
-  Beta(slot, bus, done) {
-    const machine = new Set();
+  // The frames were taken while you scrolled; the machine marks the ones where you
+  // look interested (eyes open, facing it). Without a camera: blank frames, random picks.
+  Beta(slot, bus, done, ctx) {
+    const frames = ctx.frames ?? [];
+    const machine = frames.length === 9 ? machinePicks(frames) : new Set();
     while (machine.size < 2 + Math.floor(Math.random() * 3)) machine.add(Math.floor(Math.random() * 9));
     const chosen = new Set();
     let cursor = 0, finished = false;
     const grid = h('div', 'captcha');
     const tiles = Array.from({ length: 9 }, (_, j) => {
-      const t = h('div', 'box frame', `frame ${String(j + 1).padStart(2, '0')}`);
+      const t = h('div', 'box frame', frames[j] ? null : `frame ${String(j + 1).padStart(2, '0')}`);
+      if (frames[j]) { const img = h('img'); img.src = frames[j].url; img.alt = ''; t.append(img); }
       t.onclick = () => toggle(j);
       grid.append(t);
       return t;
@@ -131,7 +137,7 @@ export const TESTS_UI = {
   },
 
   // ---- Gamma: expressions on cue, scored by the face tracker; then your resting face, labelled.
-  Gamma(slot, bus, done) {
+  Gamma(slot, bus, done, ctx) {
     const cues = ['SMILE', 'SURPRISE', 'DISGUST'];
     let i = 0, accepted = 0, finished = false, timer;
     const cue = h('div', 'box cue', cues[0]);
@@ -145,8 +151,9 @@ export const TESTS_UI = {
       i++;
       if (i < cues.length) { setTimeout(() => { cue.textContent = cues[i]; timer = setTimeout(() => next(false), 7000); }, 900); return; }
       finished = true;
-      // Grey box: the resting-face label is faked until the blendshape classifier is wired.
-      const label = pick(['sad', 'angry', 'tired', 'afraid']), pct = 30 + Math.floor(Math.random() * 30);
+      // Read from your face while you scrolled. Without a camera it is made up.
+      const read = ctx.resting ?? { label: pick(['sad', 'angry', 'tired', 'afraid']), pct: 30 + Math.floor(Math.random() * 30) };
+      const { label, pct } = read;
       setTimeout(() => {
         cue.textContent = `RESTING FACE: ${label.toUpperCase()} ${pct}%`;
         setTimeout(() => done({ passed: accepted >= 2, accepted, proof: `${accepted} of 3 accepted. Your resting face reads as ${label} (${pct}%).` }), 2000);
@@ -209,6 +216,7 @@ export const TESTS_UI = {
       if (moves >= MAX_MOVES) finish(false);
     };
     simButtons(slot, [['Sim: moved', moved]]);
+    bus.emit('face.anchor'); // stillness is measured from here
     const off = bus.on('face.moved', moved);
     return () => { clearInterval(timer); off(); };
   },

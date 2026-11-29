@@ -18,11 +18,16 @@ body.with-sim .sim-only { display: flex; }
 .face { position: relative; height: 44vh; aspect-ratio: 3/4; max-width: 90%; }
 #screen[data-stage="task"] .face, #screen[data-stage="proof"] .face, #screen[data-stage="wipe"] .face { height: 24vh; }
 .pane { position: absolute; inset: 0 0 32px; padding: 10px; display: flex; text-align: left; font-size: 12px; border: 1px dashed var(--line); color: var(--dim); }
-.pane.you { background: #2c2c2c; }
+.pane.you { background: #2c2c2c; overflow: hidden; }
+.pane.you video.live { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: grayscale(1); opacity: .85; }
+.pane.you span { position: relative; }
+.pane.you:has(video) span { display: none; }
 .pane.template { background: #5c5c5c; color: #222; opacity: .15; align-items: flex-end; justify-content: flex-end; text-align: right; }
 /* The tracker's box: thin, the only line drawn on the face. */
 .facebox { position: absolute; left: 24%; right: 24%; top: 26%; bottom: calc(32px + 20%); border: 1px solid var(--mark); pointer-events: none; }
 #screen[data-outcome="invalid"] .facebox { border-style: dashed; }
+.facebox.tracking { transition: left .1s, top .1s, width .1s, height .1s; }
+
 .blend { position: absolute; left: -70px; right: -70px; bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
 .meter { flex: 1; height: 6px; background: var(--box); }
 .meter i { display: block; height: 100%; width: 0; background: var(--mark); transition: width .6s; }
@@ -51,8 +56,9 @@ body.with-sim .sim-only { display: flex; }
 .opts { display: flex; gap: 40px; }
 .opt { opacity: .5; }
 .opt.on { opacity: 1; border-color: var(--mark); outline: 1px solid var(--mark); outline-offset: 3px; }
-.captcha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
-.frame { height: 64px; font-size: 12px; cursor: pointer; position: relative; }
+.captcha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(330px, 100%); }
+.frame img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1); }
+.frame { aspect-ratio: 4/5; overflow: hidden; padding: 0; font-size: 12px; cursor: pointer; position: relative; }
 .frame.cursor { border: 1px solid var(--mark); color: var(--ink); }
 .frame.picked { background: #6a6a6a; color: #111; }
 .frame.machine::after { content: ''; position: absolute; inset: 5px; border: 1px solid var(--mark); }
@@ -99,5 +105,6 @@ body.wall-only .wall { border: 0; padding: 24px; }
 #sim .reel .secs { margin-left: auto; color: var(--dim); }
 #sim .log { margin: 6px 0 0; padding: 0; list-style: none; word-break: break-all; color: var(--dim); max-height: 220px; overflow: auto; }
 #sim label { margin-right: 12px; }
+#sim .camstat { align-self: center; color: var(--dim); }
 @media (max-width: 1100px) { body.with-sim { grid-template-columns: 1fr 320px; } .wall { grid-column: 1; border-left: 0; border-top: 1px solid var(--line); } #sim { grid-row: 1 / span 2; grid-column: 2; } }
 @media (max-width: 760px) { body.with-sim { grid-template-columns: 1fr; } .wall, #sim { grid-column: 1; grid-row: auto; } #sim { border-left: 0; border-top: 1px solid var(--line); max-height: none; } }

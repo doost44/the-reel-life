@@ -8,7 +8,8 @@ const CATS = ['Food', 'Beauty / fashion', 'Money / luxury', 'Comedy / memes', 'P
 export function mountSim(root, bus, visit, opts) {
   root.innerHTML = `
     <h3>Sim panel</h3>
-    <section><b>Camera</b><div class="row"><button data-e="person.seen">Person sits</button><button data-e="person.gone">Person leaves</button></div></section>
+    <section><b>Camera</b><div class="row"><button class="cam">Use webcam</button><span class="camstat">off</span></div>
+      <div class="row"><button data-e="person.seen">Person sits</button><button data-e="person.gone">Person leaves</button></div></section>
     <section><b>Phone platform</b><div class="row"><button data-e="phone.placed">Place phone</button><button data-e="phone.lifted">Lift phone</button></div></section>
     <section class="phone"><b>Phone (reels)</b>
       <div class="reel"><span class="cat">-</span><span class="secs">0.0 s</span><span class="liked"></span></div>
@@ -36,6 +37,8 @@ export function mountSim(root, bus, visit, opts) {
   };
   $('.like').onclick = like; $('.swipe').onclick = swipe;
   $('.stop').onclick = () => bus.emit('stop');
+  $('.cam').onclick = () => opts.eye?.start();
+  bus.on('eye.status', ({ status }) => { $('.camstat').textContent = status; $('.cam').disabled = status === 'on' || status === 'starting'; });
   root.querySelectorAll('[data-turn]').forEach((b) => { b.onclick = () => bus.emit('head.turn', { dir: b.dataset.turn }); });
   $('.moved').onclick = () => bus.emit('face.moved');
   addEventListener('keydown', (e) => {
@@ -65,7 +68,7 @@ export function mountSim(root, bus, visit, opts) {
 
   const log = $('.log');
   bus.on('*', (d, type) => {
-    if (type === 'guess') return;
+    if (type === 'guess' || type === 'face.anchor') return;
     const li = document.createElement('li');
     li.textContent = type === 'stage' ? `stage: ${d.stage}` : type + (d && Object.keys(d).length ? ` ${JSON.stringify(d).slice(0, 70)}` : '');
     log.prepend(li);
