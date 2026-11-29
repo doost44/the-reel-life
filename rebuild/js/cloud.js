@@ -1,17 +1,19 @@
 // The mirror's face as points (Charlie, Nov 29): the visitor's live face from the webcam,
 // rebuilt as a 3D cloud of soft points (their tracked points for the shape and depth,
 // the camera picture for the colour), drawn with Three.js. As the machine sorts them,
-// the cloud moves towards their caste's face by the caste's share (castes.js FACE_BLEND):
-// the shape drifts as a whole, and each point's colour turns over once the share passes
-// that point's own threshold. While the share is changing, the points near their turn
-// scatter, so the change shows as grain in the air, not as a fade.
+// their features shift towards their caste's face by the caste's share (castes.js
+// FACE_BLEND), Charlie, Nov 29: the eyes, nose, mouth and jaw take the other face's
+// measurements while the head keeps its own place and turn, and the skin stays theirs
+// (each point carries its own pixel as it moves). Points move unevenly, a little ahead
+// or behind, so the change shows as small shifts in the grain, not a swap. Only past
+// half does the caste face's tone start to seep into the skin.
 //
 // Nothing is kept: the cloud reads the live picture each frame and holds no copy of it.
 import * as THREE from './vendor/three/three.module.js';
 import { CONFIG } from './config.js';
 import { trianglesFromObj, verticesFromObj } from './offspring.js';
 import { N } from './offspring.js';
-import { sampleMesh, templateCloud, pointRand, liveFrame } from './points.js';
+import { sampleMesh, templateCloud, templateMarks, featureShift, pointRand, liveFrame } from './points.js';
 
 const COUNT = Number(new URLSearchParams(location.search).get('points')) || 110000; // ?points= for slow machines
 const FACES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Invalid']; // the template faces
@@ -44,6 +46,7 @@ export class FaceCloud {
     const pics = await Promise.all(FACES.map(async (c) => pixels(await load(`${faces}/${c}.png`))));
     const sample = sampleMesh(tris, FACES.map((c) => shapes[c]), COUNT);
     this.templates = Object.fromEntries(FACES.map((c, i) => [c, templateCloud(shapes[c], pics[i], verts, sample)]));
+    this.marks = Object.fromEntries(FACES.map((c) => [c, templateMarks(shapes[c], verts)]));
     this.build(sample, pointRand(sample, shapes.Invalid));
     this.ready = true;
   }
@@ -57,14 +60,13 @@ export class FaceCloud {
     this.camera = new THREE.PerspectiveCamera(28, 0.75, 0.1, 20);
     this.camera.position.set(0, -0.06, 5.4);
 
-    this.lm = new THREE.DataTexture(new Float32Array(N * 2 * 4), N, 2, THREE.RGBAFormat, THREE.FloatType);
+    this.lm = new THREE.DataTexture(new Float32Array(N * 3 * 4), N, 3, THREE.RGBAFormat, THREE.FloatType);
     this.cam = new THREE.VideoTexture(this.video);
     const g = this.geo = new THREE.BufferGeometry();
     const T = this.templates.Invalid;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3)); // set in the shader
     g.setAttribute('idx', new THREE.BufferAttribute(sample.idx, 3));
     g.setAttribute('bary', new THREE.BufferAttribute(sample.bary, 3));
-    g.setAttribute('posT', new THREE.BufferAttribute(T.pos.slice(), 3));
     g.setAttribute('colT', new THREE.BufferAttribute(T.col.slice(), 4));
     g.setAttribute('rand', new THREE.BufferAttribute(rand, 4));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
@@ -72,26 +74,29 @@ export class FaceCloud {
       transparent: true, depthWrite: false,
       uniforms: { lm: { value: this.lm }, cam: { value: this.cam }, share: { value: 0 }, stir: { value: 0 }, px: { value: 1 }, seen: { value: 0 } },
       vertexShader: `
-        attribute vec3 idx, bary, posT; attribute vec4 colT, rand;
+        attribute vec3 idx, bary; attribute vec4 colT, rand;
         uniform sampler2D lm, cam; uniform float share, stir, px, seen;
         varying vec4 vCol;
         float h(float n) { return fract(sin(n) * 43758.5453); }
         vec3 W(float i) { return texelFetch(lm, ivec2(int(i), 0), 0).xyz; }
         vec2 U(float i) { return texelFetch(lm, ivec2(int(i), 1), 0).xy; }
+        vec3 S(float i) { return texelFetch(lm, ivec2(int(i), 2), 0).xyz; }
         void main() {
           vec3 live = W(idx.x) * bary.x + W(idx.y) * bary.y + W(idx.z) * bary.z;
           vec2 uv = U(idx.x) * bary.x + U(idx.y) * bary.y + U(idx.z) * bary.z;
+          uv = mix(uv, U(1.0), 0.07 * rand.z * rand.z); // the rim reads its colour a little inwards, off the hair and background
           vec4 own = vec4(texture(cam, vec2(uv.x, 1.0 - uv.y)).rgb, seen);
-          // the shape drifts as a whole; each point's colour turns once the share passes its threshold
-          vec3 pos = mix(live, posT, smoothstep(0.0, 1.0, share));
-          float turned = smoothstep(rand.x - 0.04, rand.x + 0.04, share);
-          vec4 c = mix(own, colT, turned);
-          // while the share moves, points near their turn are thrown about, the edges most
-          float near = 1.0 - smoothstep(0.0, 0.22, abs(share - rand.x));
-          float fly = stir * (0.25 + near);
+          // the features shift towards the caste face's measurements; each point a little ahead or behind
+          vec3 shift = S(idx.x) * bary.x + S(idx.y) * bary.y + S(idx.z) * bary.z;
+          float mine = clamp(share * (1.0 + (rand.x - 0.5) * 0.5), 0.0, 1.0);
+          vec3 pos = live + shift * mine;
+          // the skin stays yours; past half, the caste face's tone seeps in
+          vec4 c = mix(own, vec4(colT.rgb, own.a), 0.45 * smoothstep(0.5, 1.0, share) * step(rand.x, share));
+          // while the share moves, the points tremble, the edges most
+          float fly = stir * (0.15 + 0.5 * h(rand.y * 3.0));
           float a = rand.y * 6.2832, e = rand.z;
           vec3 dir = normalize(vec3(cos(a) + pos.x * 1.5, sin(a) * 0.7 + pos.y * 0.8 + 0.35, h(rand.y * 91.0) - 0.3));
-          pos += dir * fly * (0.02 + 0.3 * e * e * e) * (0.4 + h(rand.y * 13.0));
+          pos += dir * fly * (0.008 + 0.12 * e * e * e) * (0.4 + h(rand.y * 13.0));
           c.rgb *= mix(1.0, 0.35, min(1.0, fly) * step(0.72, h(rand.y * 7.0)));
           vCol = c;
           vec4 mv = modelViewMatrix * vec4(pos, 1.0);
@@ -126,10 +131,11 @@ export class FaceCloud {
   update(face) {
     if (!this.ready || !face) return;
     const { world, uv, yaw, pitch } = liveFrame(face.points, this.video.videoWidth, this.video.videoHeight);
-    const d = this.lm.image.data;
+    const shift = this.caste ? featureShift(world, this.marks[this.caste]) : null, d = this.lm.image.data;
     for (let i = 0; i < N; i++) {
       d.set([world[i * 3], world[i * 3 + 1], world[i * 3 + 2], 1], i * 4);
       d.set([uv[i * 2], uv[i * 2 + 1], 0, 1], (N + i) * 4);
+      d.set(shift ? [shift[i * 3], shift[i * 3 + 1], shift[i * 3 + 2], 1] : [0, 0, 0, 1], (2 * N + i) * 4);
     }
     this.lm.needsUpdate = true;
     this.yaw = yaw; this.pitch = pitch;
@@ -141,10 +147,9 @@ export class FaceCloud {
     this.target = caste ? share : 0;
     if (!caste || caste === this.caste || !this.ready) { if (caste) this.caste = caste; return; }
     this.caste = caste;
-    const T = this.templates[caste];
-    this.geo.attributes.posT.array.set(T.pos); this.geo.attributes.colT.array.set(T.col);
-    this.geo.attributes.posT.needsUpdate = this.geo.attributes.colT.needsUpdate = true;
-    this.stir = Math.max(this.stir, 0.6); // a new face: the turned points are shaken loose
+    this.geo.attributes.colT.array.set(this.templates[caste].col);
+    this.geo.attributes.colT.needsUpdate = true;
+    this.stir = Math.max(this.stir, 0.4); // a new face to move towards: the points stir
   }
 
   // One frame: the share eases towards its target, and stirs the points while it moves.

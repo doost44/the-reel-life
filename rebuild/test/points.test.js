@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sampleMesh, liveFrame, pointRand, EYE_D, EYE_Y } from '../js/points.js';
+import { sampleMesh, liveFrame, pointRand, featureShift, EYE_D, EYE_Y } from '../js/points.js';
 import { N } from '../js/offspring.js';
 
 // A flat stand-in face: points on a grid, eye corners placed by hand.
@@ -37,4 +37,22 @@ test('the sample is the same every time, and every point sits inside a triangle'
   }
   const r = pointRand(a, shape);
   assert.ok(r.every((v) => Number.isFinite(v)));
+});
+
+test('the feature shift moves a face onto the other face\'s shape, but keeps its place and turn', () => {
+  const T = new Float32Array(N * 3);
+  for (let i = 0; i < N * 3; i++) T[i] = Math.sin(i * 12.9898) * 0.5;
+  // the same face, moved and turned 20 degrees: nothing to shift
+  const a = (20 * Math.PI) / 180, L = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const [x, y, z] = [T[i * 3], T[i * 3 + 1], T[i * 3 + 2]];
+    L.set([x * Math.cos(a) + z * Math.sin(a) + 0.3, y - 0.1, -x * Math.sin(a) + z * Math.cos(a)], i * 3);
+  }
+  assert.ok(featureShift(L, T).every((v) => Math.abs(v) < 1e-3));
+  // a different face: after the full shift, its points keep the other face's distances
+  const M = new Float32Array(N * 3);
+  for (let i = 0; i < N * 3; i++) M[i] = Math.cos(i * 4.1) * 0.4;
+  const s = featureShift(M, T), out = M.map((v, i) => v + s[i]);
+  const d = (P, i, j) => Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]);
+  for (const [i, j] of [[1, 2], [33, 263], [10, 152]]) assert.ok(Math.abs(d(out, i, j) - d(T, i, j)) < 1e-3);
 });

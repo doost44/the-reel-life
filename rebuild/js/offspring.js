@@ -51,7 +51,7 @@ export function mirrorMap(verts) {
 
 // The rotation that best turns points a onto points b (both centred), as a 3x3 matrix
 // (Horn's quaternion method, with the 4x4 eigenvector found by power iteration).
-function bestRotation(a, b) {
+export function bestRotation(a, b) {
   const S = Array.from({ length: 3 }, () => [0, 0, 0]);
   for (let i = 0; i < N; i++) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) S[r][c] += a[i * 3 + r] * b[i * 3 + c];
   const [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = S;
@@ -76,7 +76,7 @@ function bestRotation(a, b) {
   ];
 }
 
-const centred = (p) => {
+export const centred = (p) => {
   const c = [0, 0, 0];
   for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) c[k] += p[i * 3 + k] / N;
   return Float32Array.from({ length: N * 3 }, (_, j) => p[j] - c[j % 3]);

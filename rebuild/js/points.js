@@ -9,7 +9,7 @@
 // The shared frame ("world"): x right, y up, z towards the viewer; the eyes' centre at
 // (0, EYE_Y) and the eyes EYE_D apart, the same as the generated faces' pictures
 // (offspring.js align(): eyes 0.28 of the width apart, at 0.42 of the height).
-import { seeded, N } from './offspring.js';
+import { seeded, N, bestRotation, centred } from './offspring.js';
 
 
 export const PIC = { W: 600, H: 750 };                 // the template pictures (assets/offspring/templates-cut)
@@ -92,4 +92,27 @@ export function liveFrame(points, vw, vh) {
   const yaw = deg(Math.atan2(world[263 * 3 + 2] - world[33 * 3 + 2], world[263 * 3] - world[33 * 3]));
   const pitch = deg(Math.atan2(world[152 * 3 + 2] - world[10 * 3 + 2], world[10 * 3 + 1] - world[152 * 3 + 1]));
   return { world, uv, yaw, pitch };
+}
+
+// A generated face's 468 points in the shared frame (the same placement as templateCloud).
+export function templateMarks(shape, verts, W = PIC.W, H = PIC.H) {
+  const eye = (get) => Math.hypot(get(33, 0) - get(263, 0), get(33, 1) - get(263, 1));
+  const k = eye((i, c) => shape[i * 2 + c]) / eye((i, c) => verts[i * 3 + c]);
+  const out = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) out.set([(shape[i * 2] - W / 2) / (W / 2), -(shape[i * 2 + 1] - H / 2) / (W / 2), (-verts[i * 3 + 2] * k) / (W / 2)], i * 3);
+  return out;
+}
+
+// How far each of the visitor's points must move for their face to take the other
+// face's measurements (eye spacing, nose length, jaw, mouth...), worked out with the
+// head's own turn taken off and put back, so the head stays where it is and keeps
+// its pose: only the features shift. Adding all of it gives the other face's shape.
+export function featureShift(world, marks) {
+  const L = centred(world), T = centred(marks), R = bestRotation(L, T); // R turns the head to face the camera
+  const out = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const [x, y, z] = [T[i * 3], T[i * 3 + 1], T[i * 3 + 2]];
+    for (let r = 0; r < 3; r++) out[i * 3 + r] = R[0][r] * x + R[1][r] * y + R[2][r] * z - L[i * 3 + r]; // R^T T - L
+  }
+  return out;
 }
