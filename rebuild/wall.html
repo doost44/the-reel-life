@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Life Wall</title>
+<link rel="stylesheet" href="greybox.css">
+</head>
+<body class="wall-only">
+<main id="wall"></main>
+<script type="module">
+// The wall for the room, on the second monitor or projector. It mirrors the
+// exhibit's visit over a BroadcastChannel (same browser or Electron app, one laptop).
+import { Bus } from './js/bus.js';
+import { Wall } from './js/wall.js';
+import { CONFIG } from './js/config.js';
+const bus = new Bus();
+new Wall(document.getElementById('wall'), bus);
+new BroadcastChannel(CONFIG.channel).onmessage = (e) => { if (e.data?.type === 'stage') bus.emit('stage', e.data.s); };
+</script>
+</body>
+</html>

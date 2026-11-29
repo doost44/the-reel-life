@@ -1,23 +1,31 @@
-// The exhibit screen in grey boxes. Listens to 'stage' and 'guess' and lays out
-// the slots each stage uses: face pane, caption, running guess, task, receipt.
+// The mirror, in grey boxes: the visitor's own screen. The face pane is the
+// system's perception of you: it drifts toward a caste template while the machine
+// guesses (Engage), settles at the verdict (Result), holds or slips further after
+// the test (Proof), and returns to you at the wipe, where the take-home QR shows.
 import { FACE_BLEND, CASTES } from './castes.js';
-import { TASK_UI } from './tasks.js';
+import { TESTS_UI } from './tests.js';
+import { CONFIG, WALL_FACES } from './config.js';
+import { profileLink, qrSvg } from './qr.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
+const ACT = { idle: '', seen: 'ENGAGE', consent: 'ENGAGE', you: 'ENGAGE', assessing: 'ENGAGE', sorted: 'RESULT', task: 'PROOF', proof: 'PROOF', wipe: 'WIPE', reset: '' };
 
 export class Screen {
-  constructor(root, bus, { voice = false } = {}) {
-    this.root = root; this.bus = bus; this.voice = voice; this.unmount = null; this.last = null;
+  constructor(root, bus, { voice = false, profileBase = CONFIG.profileBase, previewBase = null } = {}) {
+    this.root = root; this.bus = bus; this.voice = voice; this.profileBase = profileBase; this.previewBase = previewBase;
+    this.unmount = null; this.last = null;
     root.innerHTML = `
       <div class="stage-tag"></div>
       <div class="face">
         <div class="pane you"><span>YOUR FACE<br><small>live camera</small></span></div>
         <div class="pane template"><span>CASTE TEMPLATE<br><small class="tname">none</small></span></div>
+        <div class="facebox"></div>
         <div class="blend"><span>you</span><div class="meter"><i></i></div><span>template</span><b class="bval">0%</b></div>
       </div>
       <div class="guess hidden"><div class="ladder">${CASTES.map((c) => `<span data-c="${c}">${c}</span>`).join('')}</div><small class="gwhy"></small></div>
       <div class="task hidden"><div class="task-head"><b class="task-name"></b><span class="task-clock"></span></div><div class="task-slot"></div></div>
-      <div class="receipt hidden"></div>
+      <div class="proof hidden"></div>
+      <div class="takeaway hidden"><div class="qr"></div><div><b>Take your profile.</b><br>We are deleting ours.<br><a class="plink" target="_blank" rel="noopener">open link</a></div></div>
       <p class="caption"></p>`;
     bus.on('stage', (s) => this.onStage(s));
     bus.on('guess', (g) => this.onGuess(g));
@@ -56,48 +64,47 @@ export class Screen {
   onStage(s) {
     const r = this.root;
     r.dataset.stage = s.stage;
-    $('.stage-tag', r).textContent = s.stage.toUpperCase();
+    r.dataset.outcome = s.outcome ? (s.outcome.to === 'Invalid' ? 'invalid' : s.outcome.passed ? 'pass' : 'down') : '';
+    $('.stage-tag', r).textContent = s.stage === 'task' ? 'PROOF · TEST' : ACT[s.stage];
     if (s.line) this.say(s.line);
     const show = (sel, on) => $(sel, r).classList.toggle('hidden', !on);
     show('.face', !['idle', 'reset'].includes(s.stage));
     show('.guess', s.stage === 'assessing' && !!s.guess);
     show('.task', s.stage === 'task');
-    show('.receipt', s.stage === 'receipt');
-    if (['idle', 'seen', 'consent', 'you'].includes(s.stage)) this.setBlend(0, null);
-    if (s.stage === 'sorted' || s.stage === 'return') this.setBlend(FACE_BLEND[s.verdict.caste], s.verdict.caste);
-    if (s.stage === 'wipe') this.setBlend(0, null);
+    show('.proof', s.stage === 'proof');
+    show('.caption', s.stage !== 'proof'); // the proof panel carries the spoken line
+    show('.takeaway', s.stage === 'wipe' && !!s.verdict);
+    if (['idle', 'seen', 'consent', 'you', 'wipe'].includes(s.stage)) this.setBlend(0, null);
+    if (['sorted', 'task'].includes(s.stage)) this.setBlend(FACE_BLEND[s.verdict.caste], s.verdict.caste);
+    if (s.stage === 'proof' && s.outcome) this.setBlend(FACE_BLEND[s.outcome.to], s.outcome.to);
     if (s.stage !== 'task' && this.unmount) { this.unmount(); this.unmount = null; clearInterval(this.clock); }
-    if (s.stage === 'task') this.mountTask(s.verdict.caste);
-    if (s.stage === 'receipt') this.receipt(s);
+    if (s.stage === 'task') this.mountTest(s);
+    if (s.stage === 'proof' && s.outcome) this.proof(s.outcome);
+    if (s.stage === 'wipe' && s.verdict) this.takeaway(s);
     this.last = s;
   }
 
-  mountTask(caste) {
-    const slot = $('.task-slot', this.root); slot.innerHTML = ''; slot.className = 'task-slot';
-    $('.task-name', this.root).textContent = `${caste} task`;
+  mountTest(s) {
+    const caste = s.verdict.caste;
+    const slot = $('.task-slot', this.root); slot.innerHTML = '';
+    $('.task-name', this.root).textContent = `${caste} test`;
     let left = 30;
     const c = $('.task-clock', this.root); c.textContent = '30 s';
     this.clock = setInterval(() => { left--; c.textContent = `${Math.max(left, 0)} s`; }, 1000);
-    this.unmount = TASK_UI[caste](slot, this.bus, (result) => this.bus.emit('task.done', result));
+    const ctx = { favourite: s.favourite ?? 'your favourite', wallFaces: WALL_FACES };
+    this.unmount = TESTS_UI[caste](slot, this.bus, (result) => this.bus.emit('task.done', result), ctx);
   }
 
-  receipt(s) {
-    const v = s.verdict, sig = v.signals, t = s.taskResult ?? {};
-    const pct = (x) => `${Math.round(x * 100)}%`;
-    const taskLine = {
-      Alpha: () => `PROMOTED: FACE ${t.promoted ?? '-'} (OVERRULED)`,
-      Beta: () => `APPROVED: ${t.approved ?? 0} OF 5${t.threatened ? ' (WARNED)' : ''}`,
-      Gamma: () => `REACTIONS: ${(t.marks ?? []).join(', ') || 'NONE'}. NEVER SHOWN`,
-      Delta: () => `AD WATCHED. RESTARTS: ${t.restarts ?? 0}`,
-      Epsilon: () => `FRAMES: ${t.frames ?? 0}. KEPT: NONE (THIS WAS A DEMONSTRATION)`,
-    }[v.caste];
-    $('.receipt', this.root).innerHTML = `
-      <b>RECEIPT</b>
-      <div>CASTE: ${v.caste.toUpperCase()}${v.nudged ? ` (MOVED ${v.nudged < 0 ? 'UP' : 'DOWN'} FOR WHAT YOU WATCHED)` : ''}</div>
-      <div>BECAUSE: ${v.why.toUpperCase()}</div>
-      <div>REELS: ${sig.reels} · LIKES: ${sig.likes} · TYPICAL WATCH: ${sig.dwell.toFixed(1)} S · SKIPPED: ${pct(sig.skipRate)}</div>
-      <div>FACE KEPT: ${pct(1 - FACE_BLEND[v.caste])}</div>
-      <div>${t.timedOut ? 'TASK: OUT OF TIME' : taskLine()}</div>
-      <div>STORED: NOTHING</div>`;
+  proof(o) {
+    const verdict = o.passed ? `${o.to.toUpperCase()} CONFIRMED` : o.to === 'Invalid' ? 'INVALID. PLEASE LEAVE.' : `MOVED DOWN: ${o.from.toUpperCase()} TO ${o.to.toUpperCase()}`;
+    $('.proof', this.root).innerHTML = `<small>PROOF</small><p></p><b></b>`;
+    $('.proof p', this.root).textContent = o.proof;
+    $('.proof b', this.root).textContent = verdict;
+  }
+
+  takeaway(s) {
+    const link = profileLink(s, this.profileBase);
+    $('.takeaway .qr', this.root).innerHTML = qrSvg(link);
+    $('.plink', this.root).href = this.previewBase ? profileLink(s, this.previewBase) : link;
   }
 }

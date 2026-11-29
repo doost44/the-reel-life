@@ -8,18 +8,24 @@
 </head>
 <body>
 <main id="screen"></main>
+<section id="wallview" hidden></section>
 <aside id="sim" hidden></aside>
 <script type="module">
 import { Bus } from './js/bus.js';
 import { Visit } from './js/visit.js';
 import { Screen } from './js/screen.js';
+import { Wall } from './js/wall.js';
+import { CONFIG } from './js/config.js';
 import { mountSim } from './js/sim.js';
 
-// Sim clock: holds can run faster, but tasks always run in real time.
+const sim = new URLSearchParams(location.search).has('sim');
+
+// Sim clock: holds can run faster, but tests always run in real time.
 let t = 0, last = performance.now(), speed = 1;
 const bus = new Bus();
 const visit = new Visit(bus, () => t);
-const screen = new Screen(document.getElementById('screen'), bus);
+// In the sim the "open link" goes to the bundled profile page; the QR always carries the public link.
+const screen = new Screen(document.getElementById('screen'), bus, { previewBase: sim ? 'profile.html' : null });
 screen.onStage(visit.snapshot());
 setInterval(() => {
   const now = performance.now();
@@ -27,12 +33,18 @@ setInterval(() => {
   last = now; visit.tick();
 }, 100);
 
+// The wall runs in its own window (wall.html) on the second screen and follows this visit.
+const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CONFIG.channel) : null;
+bus.on('stage', (s) => channel?.postMessage({ type: 'stage', s: JSON.parse(JSON.stringify(s)) }));
+
 // Arcade buttons arrive as keys from the USB encoder: S is STOP, L is LIKE.
 addEventListener('keydown', (e) => { if (e.key === 's' || e.key === 'S') bus.emit('stop'); });
 
-if (new URLSearchParams(location.search).has('sim')) {
-  const panel = document.getElementById('sim');
-  panel.hidden = false; document.body.classList.add('with-sim');
+if (sim) {
+  document.body.classList.add('with-sim');
+  const panel = document.getElementById('sim'), wallview = document.getElementById('wallview');
+  panel.hidden = false; wallview.hidden = false;
+  new Wall(wallview, bus);   // the wall, inline beside the mirror, for testing on one screen
   mountSim(panel, bus, visit, { screen, setSpeed: (v) => { speed = v; } });
 } else {
   addEventListener('keydown', (e) => { if (e.key === 'l' || e.key === 'L') bus.emit('reel.liked', {}); });

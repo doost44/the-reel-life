@@ -41,3 +41,8 @@ test('liking without watching is Epsilon', () => {
   const reels = Array.from({ length: 30 }, (_, i) => ({ watched: i % 2 ? 1 : 3, liked: i % 2 === 1, category: 'Food' }));
   assert.equal(sort(reels).caste, 'Epsilon');
 });
+
+test('demotion: one caste down, Alpha and Epsilon to Invalid', async () => {
+  const { demote } = await import('../js/castes.js');
+  assert.deepEqual(['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'].map(demote), ['Invalid', 'Gamma', 'Delta', 'Epsilon', 'Invalid']);
+});

@@ -26,10 +26,12 @@ test('a full visit runs idle to idle and sorts the visitor', () => {
   assert.equal(visit.verdict.caste, 'Gamma');
   wait(6);
   assert.equal(visit.stage, 'task');
-  bus.emit('task.done', { reactions: 4 });
-  wait(3 + 8 + 5 + 3 + 1);
+  bus.emit('task.done', { passed: true, proof: '3 of 3 accepted.' });
+  assert.equal(visit.stage, 'proof');
+  assert.equal(visit.outcome.to, 'Gamma');
+  wait(6 + 12 + 3 + 1);
   assert.equal(visit.stage, 'idle');
-  assert.deepEqual(stages, ['seen', 'consent', 'you', 'assessing', 'sorted', 'task', 'return', 'receipt', 'wipe', 'reset', 'idle']);
+  assert.deepEqual(stages, ['seen', 'consent', 'you', 'assessing', 'sorted', 'task', 'proof', 'wipe', 'reset', 'idle']);
 });
 
 test('the wipe forgets everything', () => {
@@ -38,14 +40,14 @@ test('the wipe forgets everything', () => {
   for (const r of VISITORS.Beta.slice(0, 10)) bus.emit('reel.ended', r);
   bus.emit('stop');
   assert.equal(visit.stage, 'wipe');
-  wait(9);
+  wait(12 + 3 + 1);
   assert.equal(visit.reels.length, 0);
   assert.equal(visit.verdict, null);
   assert.equal(visit.stage, 'idle');
 });
 
 test('STOP works from every visiting stage', () => {
-  for (const at of ['seen', 'consent', 'you', 'assessing', 'sorted', 'task', 'return', 'receipt']) {
+  for (const at of ['seen', 'consent', 'you', 'assessing', 'sorted', 'task', 'proof']) {
     const { bus, visit } = rig();
     bus.emit('force', { stage: at });
     bus.emit('stop');
@@ -62,11 +64,52 @@ test('lifting the phone for 10 s ends the visit early', () => {
   assert.equal(visit.endedBy, 'left');
 });
 
-test('a task that runs out of time moves on', () => {
-  const { bus, visit, wait } = rig();
-  bus.emit('force', { stage: 'task' });
+function sortedAs(caste) {
+  const r = rig();
+  r.bus.emit('person.seen'); r.wait(5); r.bus.emit('phone.placed');
+  for (const reel of VISITORS[caste]) r.bus.emit('reel.ended', reel);
+  r.wait(6);
+  assert.equal(r.visit.stage, 'task');
+  return r;
+}
+
+test('a test that runs out of time counts as a fail', () => {
+  const { visit, wait } = sortedAs('Beta');
   wait(31);
-  assert.ok(['return', 'receipt'].includes(visit.stage));
+  assert.equal(visit.stage, 'proof');
+  assert.equal(visit.outcome.passed, false);
+  assert.equal(visit.outcome.to, 'Gamma');
+});
+
+test('passing keeps the caste', () => {
+  const { bus, visit } = sortedAs('Delta');
+  bus.emit('task.done', { passed: true, proof: 'Waited 15 s. Took two.' });
+  assert.deepEqual([visit.outcome.from, visit.outcome.to], ['Delta', 'Delta']);
+  assert.match(visit.line(), /Delta confirmed/);
+});
+
+test('failing moves you down one caste', () => {
+  const { bus, visit } = sortedAs('Gamma');
+  bus.emit('task.done', { passed: false, proof: '1 of 3 accepted.' });
+  assert.equal(visit.outcome.to, 'Delta');
+  assert.match(visit.line(), /Moved down to Delta/);
+});
+
+test('a failed Alpha or Epsilon is Invalid', () => {
+  for (const caste of ['Alpha', 'Epsilon']) {
+    const { bus, visit } = sortedAs(caste);
+    bus.emit('task.done', { passed: false, proof: 'x' });
+    assert.equal(visit.outcome.to, 'Invalid', caste);
+    assert.match(visit.line(), /Invalid\. Please leave/);
+  }
+});
+
+test('the wipe forgets the outcome too', () => {
+  const { bus, visit, wait } = sortedAs('Beta');
+  bus.emit('task.done', { passed: true, proof: 'ok' });
+  wait(6 + 12 + 4);
+  assert.equal(visit.outcome, null);
+  assert.equal(visit.stage, 'idle');
 });
 
 test('leaving before the phone goes down returns to idle', () => {

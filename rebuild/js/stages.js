@@ -1,33 +1,38 @@
-// The 11 stages of a visit: what the machine says, and how long each holds.
-// Lines are drafts (see the visit wireframe). {caste}, {line}, {region} fill in.
+// The visit in three acts (Engage, Result, Proof), then the wipe. Each stage's
+// line and hold. {caste}, {line}, {test}, {proof} fill in. Lines are drafts.
 export const STAGES = {
+  // Engage
   idle:     { say: 'Sit. I have been waiting.' },
   seen:     { say: 'I see you. You have not been sorted.', hold: 4 },
-  consent:  { say: 'Placing your phone means you agree to be sorted.' },
+  consent:  { say: 'Placing your phone means you agree to be sorted, in public.' },
   you:      { say: 'Good. Show me what you like.', patience: 25, nudge: 'You have nothing to show me? Then I will guess.' },
   assessing:{ say: 'Noted.', fullAtReels: 30, fullAtSeconds: 180 },
+  // Result
   sorted:   { say: 'You are {caste}. {line}', hold: 5 },
-  task:     { say: '{task}', limit: 30 },
-  return:   { say: 'This was you. The caste stays.', hold: 3 },
-  receipt:  { say: '', hold: 8 },
-  wipe:     { say: 'Deleting you. It does not matter. The caste is full.', hold: 5 },
+  // Proof
+  task:     { say: '{test}', limit: 30 },
+  proof:    { say: '{proof}', hold: 6 },
+  // The wipe (the take-home QR shows here)
+  wipe:     { say: 'Deleting you. Take your profile. We are deleting ours.', hold: 12 },
   reset:    { say: '', hold: 3 },
 };
 
+// The machine's claim about each caste, said at the verdict.
 export const CONDITIONING = {
-  Alpha: 'You were chosen. Choose for them.',
-  Beta: 'Betas are needed. Betas are glad to be needed.',
-  Gamma: 'You watched without reacting. React now.',
-  Delta: 'Attention is all we ask. Give it.',
-  Epsilon: 'You do not need to understand. Hold still.',
+  Alpha: 'You are the most intelligent viewer in the room. Prove it.',
+  Beta: 'You are reliable. Prove you are human.',
+  Gamma: 'You are perceptive. Show me.',
+  Delta: 'You are impulsive. Wait.',
+  Epsilon: 'You will not be tested. You will be averaged.',
 };
 
-export const TASKS = {
-  Alpha: 'Promote one of them. Press LIKE.',
-  Beta: 'Rate what the lower castes will watch.',
-  Gamma: 'Smile. Bigger. Again.',
-  Delta: 'Watch to the end.',
-  Epsilon: 'Hold still. For training.',
+// The instruction each test opens with.
+export const TESTS = {
+  Alpha: 'Complete the pattern. Turn toward your answer. LIKE to confirm.',
+  Beta: 'Select every image where this person looks interested.',
+  Gamma: 'React when asked.',
+  Delta: 'One reel now, or two if you wait fifteen seconds.',
+  Epsilon: 'Hold still.',
 };
 
 export const LEAVE = {
@@ -35,4 +40,4 @@ export const LEAVE = {
   lifted: 10,     // phone off the platform this long during a visit: it ends early
 };
 
-export const ORDER = ['idle', 'seen', 'consent', 'you', 'assessing', 'sorted', 'task', 'return', 'receipt', 'wipe', 'reset'];
+export const ORDER = ['idle', 'seen', 'consent', 'you', 'assessing', 'sorted', 'task', 'proof', 'wipe', 'reset'];

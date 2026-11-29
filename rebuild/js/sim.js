@@ -14,6 +14,7 @@ export function mountSim(root, bus, visit, opts) {
       <div class="reel"><span class="cat">-</span><span class="secs">0.0 s</span><span class="liked"></span></div>
       <div class="row"><button class="like">LIKE (L)</button><button class="swipe">Swipe (space)</button></div></section>
     <section><b>Arcade</b><div class="row"><button class="stop">STOP (S)</button></div></section>
+    <section><b>Face tracker</b><div class="row"><button data-turn="left">Look left (←)</button><button data-turn="right">Look right (→)</button><button class="moved">Moved</button></div></section>
     <section><b>Fake visitor</b><div class="row">${Object.keys(VISITORS).map((c) => `<button data-v="${c}">${c}</button>`).join('')}</div></section>
     <section><b>Jump to stage</b><select class="jump">${ORDER.map((s) => `<option>${s}</option>`).join('')}</select></section>
     <section><b>Options</b><label><input type="checkbox" class="voice"> Voice</label>
@@ -35,6 +36,8 @@ export function mountSim(root, bus, visit, opts) {
   };
   $('.like').onclick = like; $('.swipe').onclick = swipe;
   $('.stop').onclick = () => bus.emit('stop');
+  root.querySelectorAll('[data-turn]').forEach((b) => { b.onclick = () => bus.emit('head.turn', { dir: b.dataset.turn }); });
+  $('.moved').onclick = () => bus.emit('face.moved');
   addEventListener('keydown', (e) => {
     if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
     if (e.key === 'l' || e.key === 'L') like();
@@ -70,6 +73,6 @@ export function mountSim(root, bus, visit, opts) {
   });
   setInterval(() => {
     const s = visit.snapshot();
-    $('.now').textContent = `${s.stage} · ${s.elapsed.toFixed(1)} s · reels ${s.reels} · likes ${s.likes}${s.verdict ? ` · ${s.verdict.caste}` : s.guess ? ` · leaning ${s.guess.caste}` : ''}`;
+    $('.now').textContent = `${s.stage} · ${s.elapsed.toFixed(1)} s · reels ${s.reels} · likes ${s.likes}${s.verdict ? ` · ${s.verdict.caste}` : s.guess ? ` · leaning ${s.guess.caste}` : ''}${s.outcome ? ` → ${s.outcome.to}` : ''}`;
   }, 250);
 }

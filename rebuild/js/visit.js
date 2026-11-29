@@ -1,8 +1,8 @@
-// The visit: one state machine over the 11 stages. It listens to input events
+// The visit: one state machine over the stages (Engage, Result, Proof, wipe). It listens to input events
 // on the bus, keeps time with the clock it's given, and announces each stage.
 // It draws nothing and keeps nothing after the wipe.
-import { STAGES, LEAVE, CONDITIONING, TASKS } from './stages.js';
-import { sort } from './castes.js';
+import { STAGES, LEAVE, CONDITIONING, TESTS } from './stages.js';
+import { sort, demote } from './castes.js';
 
 export class Visit {
   constructor(bus, clock = () => performance.now() / 1000) {
@@ -17,7 +17,7 @@ export class Visit {
     on('phone.lifted', () => { this.phoneDown = false; this.liftedAt = this.clock(); });
     on('reel.ended', this.onReel);
     on('reel.liked', this.onLike);
-    on('task.done', (d) => { if (this.stage === 'task') { this.taskResult = d; this.to('return'); } });
+    on('task.done', (d) => { if (this.stage === 'task') this.finish(d); });
     on('stop', this.onStop);
     on('force', (d) => this.to(d.stage));
   }
@@ -28,6 +28,7 @@ export class Visit {
     this.verdict = null;
     this.guess = null;
     this.taskResult = null;
+    this.outcome = null;      // { passed, proof, from, to } after the test
     this.endedBy = null;
     this.phoneDown = false;
     this.liftedAt = null;
@@ -48,15 +49,40 @@ export class Visit {
   line() {
     const st = STAGES[this.stage], c = this.verdict?.caste;
     return (st.say || '')
-      .replace('{caste}', c ?? '').replace('{line}', c ? CONDITIONING[c] : '').replace('{task}', c ? TASKS[c] : '');
+      .replace('{caste}', c ?? '').replace('{line}', c ? CONDITIONING[c] : '').replace('{test}', c ? TESTS[c] : '')
+      .replace('{proof}', this.outcome ? this.outcomeLine() : '');
+  }
+
+  // Pass: the caste stands. Fail: one caste down, or Invalid.
+  finish(result) {
+    const from = this.verdict.caste;
+    const passed = !!result.passed;
+    this.taskResult = result;
+    this.outcome = { passed, proof: result.proof ?? '', from, to: passed ? from : demote(from) };
+    this.bus.emit('outcome', this.outcome);
+    this.to('proof');
+  }
+
+  outcomeLine() {
+    const o = this.outcome;
+    if (o.passed) return `${o.proof} ${o.to} confirmed.`;
+    if (o.to === 'Invalid') return `${o.proof} Invalid. Please leave.`;
+    return `${o.proof} Moved down to ${o.to}.`;
   }
 
   snapshot() {
     return {
       stage: this.stage, line: this.line(), reels: this.reels.length,
       likes: this.reels.filter((r) => r.liked).length, guess: this.guess, verdict: this.verdict,
-      taskResult: this.taskResult, endedBy: this.endedBy, elapsed: this.clock() - this.since,
+      favourite: this.favourite(), taskResult: this.taskResult, outcome: this.outcome, endedBy: this.endedBy, elapsed: this.clock() - this.since,
     };
+  }
+
+  // The category the visitor watched longest (used by Delta's test).
+  favourite() {
+    const t = {};
+    for (const r of this.reels) if (r.category) t[r.category] = (t[r.category] ?? 0) + r.watched;
+    return Object.entries(t).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   }
 
   onPersonSeen() {
@@ -110,8 +136,8 @@ export class Visit {
     }
     if (this.stage === 'seen' && held >= st.hold) return this.to('consent');
     if (this.stage === 'assessing') return this.checkFull();
-    if (this.stage === 'task' && held >= st.limit) { this.taskResult = { timedOut: true }; return this.to('return'); }
-    const next = { sorted: 'task', return: 'receipt', receipt: 'wipe', wipe: 'reset', reset: 'idle' }[this.stage];
+    if (this.stage === 'task' && held >= st.limit) return this.finish({ passed: false, timedOut: true, proof: 'Out of time.' });
+    const next = { sorted: 'task', proof: 'wipe', wipe: 'reset', reset: 'idle' }[this.stage];
     if (next && held >= st.hold) this.to(next);
   }
 }

@@ -5,7 +5,15 @@
 export const CASTES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon'];
 
 // How much of the visitor's own face is replaced by the caste's template (0 = you, 1 = template).
-export const FACE_BLEND = { Alpha: 0.2, Beta: 0.4, Gamma: 0.6, Delta: 0.8, Epsilon: 1.0 };
+export const FACE_BLEND = { Alpha: 0.2, Beta: 0.4, Gamma: 0.6, Delta: 0.8, Epsilon: 1.0, Invalid: 1.0 };
+
+// Failing your test moves you down one caste. Alphas and Epsilons fall straight to
+// Invalid (Charlie, Nov 28): Alphas because the claim was the highest, Epsilons
+// because there is nowhere lower.
+export function demote(caste) {
+  if (caste === 'Alpha' || caste === 'Epsilon') return 'Invalid';
+  return CASTES[CASTES.indexOf(caste) + 1];
+}
 
 // Rough ad value per category, 0 to 1 (higher = an advertiser pays more for this viewer).
 export const CATEGORY_VALUE = {
