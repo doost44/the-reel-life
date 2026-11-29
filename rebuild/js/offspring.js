@@ -24,6 +24,91 @@ export function trianglesFromObj(text) {
   return out;
 }
 
+// The canonical face's vertices (468 x 3), turned into picture axes: x right, y down, z away.
+export function verticesFromObj(text) {
+  const out = [];
+  for (const line of text.split('\n')) {
+    if (!line.startsWith('v ')) continue;
+    const [x, y, z] = line.trim().split(/\s+/).slice(1).map(Number);
+    out.push(x, -y, -z);
+  }
+  return Float32Array.from(out);
+}
+
+// Each point's partner on the other side of the face (from the canonical face, which is symmetric).
+export function mirrorMap(verts) {
+  const m = new Int32Array(N);
+  for (let i = 0; i < N; i++) {
+    let best = 0, bd = Infinity;
+    for (let j = 0; j < N; j++) {
+      const d = (verts[j * 3] + verts[i * 3]) ** 2 + (verts[j * 3 + 1] - verts[i * 3 + 1]) ** 2 + (verts[j * 3 + 2] - verts[i * 3 + 2]) ** 2;
+      if (d < bd) { bd = d; best = j; }
+    }
+    m[i] = best;
+  }
+  return m;
+}
+
+// The rotation that best turns points a onto points b (both centred), as a 3x3 matrix
+// (Horn's quaternion method, with the 4x4 eigenvector found by power iteration).
+function bestRotation(a, b) {
+  const S = Array.from({ length: 3 }, () => [0, 0, 0]);
+  for (let i = 0; i < N; i++) for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) S[r][c] += a[i * 3 + r] * b[i * 3 + c];
+  const [[xx, xy, xz], [yx, yy, yz], [zx, zy, zz]] = S;
+  const M = [
+    [xx + yy + zz, yz - zy, zx - xz, xy - yx],
+    [yz - zy, xx - yy - zz, xy + yx, zx + xz],
+    [zx - xz, xy + yx, -xx + yy - zz, yz + zy],
+    [xy - yx, zx + xz, yz + zy, -xx - yy + zz],
+  ];
+  const shift = M.flat().reduce((t, v) => t + Math.abs(v), 0);
+  for (let i = 0; i < 4; i++) M[i][i] += shift;
+  let q = [1, 0, 0, 0];
+  for (let it = 0; it < 200; it++) {
+    const n = M.map((row) => row.reduce((t, v, j) => t + v * q[j], 0));
+    const l = Math.hypot(...n); q = n.map((v) => v / l);
+  }
+  const [w, x, y, z] = q;
+  return [
+    [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+    [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+    [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+  ];
+}
+
+const centred = (p) => {
+  const c = [0, 0, 0];
+  for (let i = 0; i < N; i++) for (let k = 0; k < 3; k++) c[k] += p[i * 3 + k] / N;
+  return Float32Array.from({ length: N * 3 }, (_, j) => p[j] - c[j % 3]);
+};
+
+// A face turned to look straight at the camera: its 3D points (pixels; MediaPipe's
+// z times the picture width) rotated to the canonical face's pose. Returns x, y.
+export function frontal(points3, verts) {
+  const a = centred(points3), R = bestRotation(a, centred(verts));
+  const out = new Float32Array(N * 2);
+  for (let i = 0; i < N; i++) {
+    const [x, y, z] = [a[i * 3], a[i * 3 + 1], a[i * 3 + 2]];
+    out[i * 2] = R[0][0] * x + R[0][1] * y + R[0][2] * z;
+    out[i * 2 + 1] = R[1][0] * x + R[1][1] * y + R[1][2] * z;
+  }
+  return out;
+}
+
+// How much to trust each point's own side of the face over its mirror, from how
+// turned the face is: the side facing the camera shows wider in the picture.
+// Straight on, both sides count the same, which makes the face symmetric.
+export function sideTrust(points, verts) {
+  const w = (i) => Math.abs(points[i * 2] - points[2]); // distance from the nose tip (point 1)
+  const wa = w(234), wb = w(454), turn = (wa - wb) / (wa + wb); // >0: the 234 side is the one showing
+  let maxX = 0; for (let i = 0; i < N; i++) maxX = Math.max(maxX, Math.abs(verts[i * 3]));
+  const side234 = Math.sign(verts[234 * 3]);
+  return Float32Array.from({ length: N }, (_, i) => {
+    const x = verts[i * 3] / maxX * side234; // +1 at the 234 cheek, -1 at the 454 cheek
+    return Math.max(0.03, Math.min(0.97, 0.5 + 3 * turn * x));
+  });
+}
+
 // Puts a face into the shared frame: eyes level, at fixed places. points: [x, y, ...] in pixels.
 export function align(points, W, H) {
   const mid = (a, b) => [(points[a * 2] + points[b * 2]) / 2, (points[a * 2 + 1] + points[b * 2 + 1]) / 2];
@@ -108,16 +193,74 @@ function grey(cv, mask, W, H, target = { mean: 118, sd: 42 }) {
   return { g, cover };
 }
 
-// A child of the parents. parents: [{ img, points (pixels, 468*2) }]; weights sum to 1.
-// shapeWeights (optional) lets the shape come from different parents than the skin.
-export function offspring({ parents, weights, shapeWeights = weights, tris, W = 300, H = 375, bg = 34, feather = 14 }) {
-  const shapes = parents.map((p) => align(p.points, W, H));
-  const child = mixShapes(shapes, shapeWeights);
+// A per-pixel map of a per-point value over the shape (filled triangle by triangle, softened).
+function pointMap(values, shape, tris, W, H) {
+  const cv = new OffscreenCanvas(W, H), ctx = cv.getContext('2d');
+  for (let t = 0; t < tris.length; t += 3) {
+    const [i, j, k] = [tris[t], tris[t + 1], tris[t + 2]];
+    const v = Math.round(255 * (values[i] + values[j] + values[k]) / 3);
+    ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.strokeStyle = ctx.fillStyle;
+    ctx.beginPath(); ctx.moveTo(shape[i * 2], shape[i * 2 + 1]); ctx.lineTo(shape[j * 2], shape[j * 2 + 1]); ctx.lineTo(shape[k * 2], shape[k * 2 + 1]); ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  const soft = new OffscreenCanvas(W, H), sc = soft.getContext('2d');
+  sc.filter = 'blur(4px)'; sc.drawImage(cv, 0, 0);
+  const d = sc.getImageData(0, 0, W, H).data, m = new Float32Array(W * H);
+  for (let p = 0; p < W * H; p++) m[p] = d[p * 4 + 3] ? d[p * 4] / 255 : 0.5;
+  return m;
+}
+
+// Makes a shape symmetric about the frame's centre line (x = W/2).
+function symmetric(shape, mirror, W) {
+  const out = new Float32Array(N * 2);
+  for (let i = 0; i < N; i++) {
+    const j = mirror[i];
+    out[i * 2] = (shape[i * 2] + (W - shape[j * 2])) / 2;
+    out[i * 2 + 1] = (shape[i * 2 + 1] + shape[j * 2 + 1]) / 2;
+  }
+  return out;
+}
+
+// A parent's skin on the child's shape, turned straight on: its own side where it
+// faces the camera, its mirror image where it was turned away.
+function frontSkin(p, child, tris, mirror, W, H) {
+  const own = warp(p.img, p.points, child, tris, W, H);
+  if (!p.trust) return own;
+  const swapped = Float32Array.from({ length: N * 2 }, (_, k) => p.points[mirror[k >> 1] * 2 + (k & 1)]);
+  const flipped = warp(p.img, swapped, child, tris, W, H);
+  const trust = pointMap(p.trust, child, tris, W, H);
+  const a = own.getContext('2d').getImageData(0, 0, W, H), b = flipped.getContext('2d').getImageData(0, 0, W, H);
+  for (let q = 0; q < W * H; q++) {
+    const t = trust[q], ca = a.data[q * 4 + 3] / 255, cb = b.data[q * 4 + 3] / 255;
+    const wa = t * ca, wb = (1 - t) * cb, s = wa + wb;
+    if (!s) continue;
+    for (let k = 0; k < 3; k++) a.data[q * 4 + k] = (a.data[q * 4 + k] * wa + b.data[q * 4 + k] * wb) / s;
+    a.data[q * 4 + 3] = Math.max(a.data[q * 4 + 3], b.data[q * 4 + 3]);
+  }
+  own.getContext('2d').putImageData(a, 0, 0);
+  return own;
+}
+
+// Gets a parent ready: its straight-on shape and how much to trust each side.
+// points3: 468 x 3 in pixels (x, y, z*width). Without verts, the picture is used as it is.
+export function prepare({ img, points3 }, verts) {
+  const points = Float32Array.from({ length: N * 2 }, (_, k) => points3[(k >> 1) * 3 + (k & 1)]);
+  if (!verts) return { img, points, front: points };
+  return { img, points, front: frontal(points3, verts), trust: sideTrust(points, verts) };
+}
+
+// A child of the parents (each from prepare()); weights sum to 1. shapeWeights
+// (optional) lets the shape come from different parents than the skin. With a
+// mirror map the child is straight on and symmetric, like a reconstruction.
+export function offspring({ parents, weights, shapeWeights = weights, tris, mirror = null, W = 300, H = 375, bg = 34, feather = 14 }) {
+  const shapes = parents.map((p) => align(p.front ?? p.points, W, H));
+  let child = mixShapes(shapes, shapeWeights);
+  if (mirror) child = symmetric(child, mirror, W);
   const mask = ovalMask(child, W, H, feather);
   const acc = new Float32Array(W * H), wsum = new Float32Array(W * H);
   parents.forEach((p, j) => {
     if (!weights[j]) return;
-    const { g, cover } = grey(warp(p.img, p.points, child, tris, W, H), mask, W, H);
+    const skin = mirror ? frontSkin(p, child, tris, mirror, W, H) : warp(p.img, p.points, child, tris, W, H);
+    const { g, cover } = grey(skin, mask, W, H);
     for (let q = 0; q < W * H; q++) { acc[q] += g[q] * weights[j] * cover[q]; wsum[q] += weights[j] * cover[q]; }
   });
   const total = weights.reduce((a, b) => a + b, 0);
