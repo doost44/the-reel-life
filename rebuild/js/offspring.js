@@ -163,13 +163,13 @@ export function warp(img, src, dst, tris, W, H) {
 }
 
 // The face oval of a shape as a soft mask (0-1 per pixel).
-function ovalMask(shape, W, H, feather) {
+function ovalMask(shape, W, H, feather, k = 0.94) {
   const cv = new OffscreenCanvas(W, H), ctx = cv.getContext('2d');
   ctx.filter = `blur(${feather}px)`;
   ctx.fillStyle = '#fff';
   let cx = 0, cy = 0;
   for (const i of OVAL) { cx += shape[i * 2] / OVAL.length; cy += shape[i * 2 + 1] / OVAL.length; }
-  const k = 0.94; // inside the mesh's edge, so the fade never reaches past it
+  // k < 1 keeps a soft fade inside the mesh's edge; 1 cuts at the edge, like a printed mask
   ctx.beginPath();
   OVAL.forEach((i, n) => (n ? ctx.lineTo : ctx.moveTo).call(ctx, cx + (shape[i * 2] - cx) * k, cy + (shape[i * 2 + 1] - cy) * k));
   ctx.closePath(); ctx.fill();
@@ -208,6 +208,30 @@ function pointMap(values, shape, tris, W, H) {
   for (let p = 0; p < W * H; p++) m[p] = d[p * 4 + 3] ? d[p * 4] / 255 : 0.5;
   return m;
 }
+
+// How the canonical face's surface faces a light (0 to 1 per point): light from
+// the upper left and in front, so each face reads as a lit object, not a photo.
+export function lighting(verts, tris, light = [-0.45, -0.55, -0.7]) {
+  const n = new Float32Array(N * 3);
+  for (let t = 0; t < tris.length; t += 3) {
+    const [a, b, c] = [tris[t], tris[t + 1], tris[t + 2]].map((i) => [verts[i * 3], verts[i * 3 + 1], verts[i * 3 + 2]]);
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    for (const i of [tris[t], tris[t + 1], tris[t + 2]]) for (let k = 0; k < 3; k++) n[i * 3 + k] += f[k];
+  }
+  const L = Math.hypot(...light), l = light.map((x) => x / L);
+  let flip = 0; // the triangles' winding decides which way is out: make the nose tip face the camera
+  { const i = 1, len = Math.hypot(n[3], n[4], n[5]); flip = n[i * 3 + 2] / len > 0 ? -1 : 1; }
+  return Float32Array.from({ length: N }, (_, i) => {
+    const len = Math.hypot(n[i * 3], n[i * 3 + 1], n[i * 3 + 2]) || 1;
+    return Math.max(0, flip * (n[i * 3] * l[0] + n[i * 3 + 1] * l[1] + n[i * 3 + 2] * l[2]) / len);
+  });
+}
+
+// The printed-mask look (after Stranger Visions): cut crisply at the face's edge,
+// smoothed skin, lit as an object, on a pale ground with a soft shadow.
+export const MASK_LOOK = { bg: 238, edge: 1.2, smooth: 0.7, light: 0.85, shadow: 0.22, tint: [1, 1, 1] };
+export const WARM = [1.0, 0.87, 0.76]; // a printed, skin-like tone over the grey
 
 // Pulls a shape towards its mirror image about the frame's centre line (x = W/2).
 // amount 1 is a perfect mirror; less keeps some of the parents' own lopsidedness.
@@ -284,13 +308,15 @@ export function prepare({ img, points3 }, verts) {
 //   symmetry  how far the shape is pulled to its mirror (1 = perfect)
 //   ownSide   how much each half keeps its own skin (0 = averaged with its mirror)
 //   seed      small seeded left/right quirks, plus light falling a little from one side
-export function offspring({ parents, weights, shapeWeights = weights, tris, mirror = null, symmetry = 0.6, ownSide = 0.3, seed = null, W = 300, H = 375, bg = 34, feather = 14 }) {
+//   look      MASK_LOOK (with shade from lighting()) for the printed mask; null for the flat grey
+export function offspring({ parents, weights, shapeWeights = weights, tris, mirror = null, symmetry = 0.6, ownSide = 0.3, seed = null, look = null, shade = null, W = 300, H = 375, bg = 34, feather = 14 }) {
   const shapes = parents.map((p) => align(p.front ?? p.points, W, H));
   let child = mixShapes(shapes, shapeWeights);
   if (mirror) child = symmetric(child, mirror, W, symmetry);
   const r = seed == null ? null : seeded(seed ^ 0x5eed);
   if (r) child = quirks(child, seed, W, H);
   const light = r ? (r() * 2 - 1) * 7 : 0; // grey levels brighter on one side than the other
+  if (look) return printed({ parents, weights, child, tris, mirror, ownSide, look, shade, light, W, H });
   const mask = ovalMask(child, W, H, feather);
   const acc = new Float32Array(W * H), wsum = new Float32Array(W * H);
   parents.forEach((p, j) => {
@@ -305,6 +331,45 @@ export function offspring({ parents, weights, shapeWeights = weights, tris, mirr
     const m = mask[q] * Math.min(1, wsum[q] / total), face = wsum[q] ? acc[q] / wsum[q] + light * ((q % W) / W * 2 - 1) : bg;
     const v = Math.max(0, Math.min(255, face * m + bg * (1 - m)));
     im.data[q * 4] = im.data[q * 4 + 1] = im.data[q * 4 + 2] = v; im.data[q * 4 + 3] = 255;
+  }
+  ctx.putImageData(im, 0, 0);
+  return { canvas: out, shape: child };
+}
+
+// The printed mask: the same skins on the same shape, then smoothed, lit and cut out.
+function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, light, W, H }) {
+  const mask = ovalMask(child, W, H, look.edge, 1);
+  const acc = new Float32Array(W * H), wsum = new Float32Array(W * H);
+  parents.forEach((p, j) => {
+    if (!weights[j]) return;
+    const skin = mirror ? frontSkin(p, child, tris, mirror, W, H, ownSide) : warp(p.img, p.points, child, tris, W, H);
+    const { g, cover } = grey(skin, mask, W, H, { mean: 150, sd: 30 }); // lighter and flatter: the light does the shaping
+    for (let q = 0; q < W * H; q++) { acc[q] += g[q] * weights[j] * cover[q]; wsum[q] += weights[j] * cover[q]; }
+  });
+  // smooth the skin (a print loses the photo's grain)
+  const sk = new OffscreenCanvas(W, H), sc = sk.getContext('2d'), si = sc.createImageData(W, H);
+  for (let q = 0; q < W * H; q++) { const v = wsum[q] ? acc[q] / wsum[q] : 150; si.data[q * 4] = si.data[q * 4 + 1] = si.data[q * 4 + 2] = Math.max(0, Math.min(255, v)); si.data[q * 4 + 3] = 255; }
+  sc.putImageData(si, 0, 0);
+  const sm = new OffscreenCanvas(W, H), smc = sm.getContext('2d');
+  smc.filter = `blur(${look.smooth}px)`; smc.drawImage(sk, 0, 0);
+  const face = smc.getImageData(0, 0, W, H).data;
+  const lit = shade ? pointMap(shade, child, tris, W, H) : null;
+  // the shadow: the mask's outline, blurred, a little below and to the right
+  const sh = new OffscreenCanvas(W, H), shc = sh.getContext('2d');
+  shc.filter = 'blur(9px)'; shc.fillStyle = '#000'; shc.beginPath();
+  OVAL.forEach((i, n) => (n ? shc.lineTo : shc.moveTo).call(shc, child[i * 2] + W * 0.025, child[i * 2 + 1] + H * 0.03));
+  shc.closePath(); shc.fill();
+  const shadow = shc.getImageData(0, 0, W, H).data;
+  const out = new OffscreenCanvas(W, H), ctx = out.getContext('2d'), im = ctx.createImageData(W, H);
+  const total = weights.reduce((a, b) => a + b, 0);
+  for (let q = 0; q < W * H; q++) {
+    const m = mask[q] * Math.min(1, (wsum[q] / total) * 4);
+    const x = q % W, side = light * (x / W * 2 - 1);
+    const s = lit ? 1 - look.light + look.light * 1.35 * lit[q] : 1;
+    const v = (face[q * 4] + side) * s;
+    const ground = look.bg * (1 - look.shadow * shadow[q * 4 + 3] / 255);
+    for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, v * look.tint[k] * m + ground * (1 - m)));
+    im.data[q * 4 + 3] = 255;
   }
   ctx.putImageData(im, 0, 0);
   return { canvas: out, shape: child };

@@ -13,7 +13,8 @@ html = html.replace(/<link rel="stylesheet" href="greybox.css">/, `<style>\n${re
 if (process.argv.includes('--sim')) html = html.replace("params.has('sim')", 'true');
 // The preview carries MediaPipe beside it (published as mediapipe/...).
 html = html.replace("mediapipe: '../web/vendor/mediapipe'", "mediapipe: './mediapipe'")
-  .replace("faceModel: 'face_landmarker.task'", "faceModel: 'face_landmarker.task.wasm'"); // the preview host serves only known file types
+  .replace("faceModel: 'face_landmarker.task'", "faceModel: 'face_landmarker.task.wasm'") // the preview host serves only known file types
+  .replace("faces: '../assets/offspring'", "faces: './faces'"); // and the generated faces (published as faces/...)
 mkdirSync('dist', { recursive: true });
 writeFileSync('dist/profile.html', readFileSync('profile.html', 'utf8'));
 process.stdout.write(html);

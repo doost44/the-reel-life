@@ -23,6 +23,8 @@ body.with-sim .sim-only { display: flex; }
 .pane.you span { position: relative; }
 .pane.you:has(video) span { display: none; }
 .pane.template { background: #5c5c5c; color: #222; opacity: .15; align-items: flex-end; justify-content: flex-end; text-align: right; }
+/* The caste template: the offspring face, laid over the camera at the blend's strength (a crossfade for now; the real morph comes later). */
+.pane.template.has-face { background: #222 center / cover no-repeat; color: #aaa; transition: opacity .6s; }
 /* The tracker's box: thin, the only line drawn on the face. */
 .facebox { position: absolute; left: 24%; right: 24%; top: 26%; bottom: calc(32px + 20%); border: 1px solid var(--mark); pointer-events: none; }
 #screen[data-outcome="invalid"] .facebox { border-style: dashed; }
@@ -88,7 +90,7 @@ body.wall-only .wall { border: 0; padding: 24px; }
 .tile span { font-size: 9px; color: #666; padding: 2px 3px; }
 .tile.you { border-color: var(--mark); background: #4a4a4a; }
 .tile.kept { background: #2e2e2e; }
-.tile.kept b { left: 0; right: 0; top: 0; bottom: 14px; border: 0; background: center / contain no-repeat; }
+.tile.pic b { left: 0; right: 0; top: 0; bottom: 16%; border: 0; background: center / contain no-repeat; }
 .tile.kept span { color: #aaa; }
 .tile.you b { border-color: var(--mark); }
 .tile.you span { color: var(--ink); }

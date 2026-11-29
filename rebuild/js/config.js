@@ -6,6 +6,7 @@ export const CONFIG = {
   channel: 'reel-life',
   mediapipe: '../web/vendor/mediapipe', // relative to the page; the preview bundle carries its own copy
   faceModel: 'face_landmarker.task',
-  camera: { mirrored: false },          // true if the webcam already mirrors its picture
+  camera: { mirrored: false },
+  faces: '../assets/offspring',         // generated faces (tools/faces): wall/ and templates/, relative to the page          // true if the webcam already mirrors its picture
 };
 export const WALL_FACES = Object.values(CONFIG.wallColumns).reduce((a, b) => a + b, 0);

@@ -44,7 +44,10 @@ export class Screen {
   }
 
   setBlend(v, caste) {
-    $('.template', this.root).style.opacity = 0.15 + 0.85 * v;
+    const t = $('.template', this.root);
+    t.style.opacity = caste ? v : 0.15;
+    t.style.backgroundImage = caste ? `url(${CONFIG.faces}/templates/${caste}.png)` : '';
+    t.classList.toggle('has-face', !!caste);
     $('.meter i', this.root).style.width = `${v * 100}%`;
     $('.bval', this.root).textContent = `${Math.round(v * 100)}%`;
     $('.tname', this.root).textContent = caste ?? 'none';

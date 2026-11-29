@@ -2,7 +2,8 @@
 // the room. It follows the visit's stage snapshots: your tile drops into your
 // caste's column at the verdict, moves down (or is struck as Invalid) at the proof,
 // and stays after the wipe as the machine's drawing of you (Charlie, Nov 28), taking
-// the place of one synthetic stand-in, until the show ends. A visit ended by STOP,
+// the place of one stand-in (the offspring faces made from the thinkers, tools/faces),
+// until the show ends. A visit ended by STOP,
 // or left before the test, keeps nothing.
 import { CASTES } from './castes.js';
 import { CONFIG } from './config.js';
@@ -13,7 +14,7 @@ export class Wall {
     root.classList.add('wall');
     root.innerHTML = `<div class="wall-cols">${CASTES.map((c) => `
       <section class="wall-col" data-c="${c}"><h4>${c.toUpperCase()}</h4><div class="tiles">${
-        Array.from({ length: CONFIG.wallColumns[c] }, (_, i) => `<div class="tile"><b></b><span>${c[0]}-${String(i + 1).padStart(2, '0')}</span></div>`).join('')
+        Array.from({ length: CONFIG.wallColumns[c] }, (_, i) => `<div class="tile pic"><b style="background-image:url(${CONFIG.faces}/wall/${c}-${String(i + 1).padStart(2, '0')}.png)"></b><span>${c[0]}-${String(i + 1).padStart(2, '0')}</span></div>`).join('')
       }</div></section>`).join('')}</div>
       <div class="wall-invalid"><h4>INVALID</h4><div class="tiles"></div></div>`;
     this.you = null; this.sketch = null; this.outcome = null; this.count = 0;
@@ -44,7 +45,7 @@ export class Wall {
   keep() {
     const t = this.you; this.you = null;
     const tiles = t.parentNode;
-    t.classList.remove('you'); t.classList.add('kept');
+    t.classList.remove('you'); t.classList.add('kept', 'pic');
     t.querySelector('span').textContent = `V-${String(++this.count).padStart(2, '0')}`;
     if (this.sketch) t.querySelector('b').style.backgroundImage = `url(${this.sketch})`;
     const stand = [...tiles.querySelectorAll('.tile:not(.kept)')].pop();
