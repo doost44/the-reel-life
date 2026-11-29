@@ -90,7 +90,7 @@ body.wall-only .wall { border: 0; padding: 24px; }
 .tile span { font-size: 9px; color: #666; padding: 2px 3px; }
 .tile.you { border-color: var(--mark); background: #4a4a4a; }
 .tile.kept { background: #2e2e2e; }
-.tile.pic b { left: 0; right: 0; top: 0; bottom: 16%; border: 0; background: center / contain no-repeat; }
+.tile.pic b { left: 0; right: 0; top: 0; bottom: 14px; border: 0; background: center / contain no-repeat; }
 .tile.kept span { color: #aaa; }
 .tile.you b { border-color: var(--mark); }
 .tile.you span { color: var(--ink); }
