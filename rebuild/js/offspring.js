@@ -368,6 +368,11 @@ function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, 
     const s = lit ? 1 - look.light + look.light * 1.35 * lit[q] : 1;
     const v = (face[q * 4] + side) * s;
     const ground = look.bg * (1 - look.shadow * shadow[q * 4 + 3] / 255);
+    if (look.cutout) { // the face alone on a clear ground, for layering (no shadow)
+      for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, v * look.tint[k]));
+      im.data[q * 4 + 3] = Math.round(255 * m);
+      continue;
+    }
     for (let k = 0; k < 3; k++) im.data[q * 4 + k] = Math.max(0, Math.min(255, v * look.tint[k] * m + ground * (1 - m)));
     im.data[q * 4 + 3] = 255;
   }

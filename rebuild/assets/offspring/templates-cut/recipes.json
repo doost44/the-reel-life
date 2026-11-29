@@ -1,0 +1,108 @@
+[
+ {
+  "name": "Alpha",
+  "parents": [
+   "alpha-f",
+   "alpha-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ],
+  "seed": 500,
+  "look": "cutout",
+  "W": 600,
+  "H": 750
+ },
+ {
+  "name": "Beta",
+  "parents": [
+   "beta-f",
+   "beta-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ],
+  "seed": 501,
+  "look": "cutout",
+  "W": 600,
+  "H": 750
+ },
+ {
+  "name": "Gamma",
+  "parents": [
+   "gamma-f",
+   "gamma-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ],
+  "seed": 502,
+  "look": "cutout",
+  "W": 600,
+  "H": 750
+ },
+ {
+  "name": "Delta",
+  "parents": [
+   "delta-f2",
+   "delta-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ],
+  "seed": 503,
+  "look": "cutout",
+  "W": 600,
+  "H": 750
+ },
+ {
+  "name": "Epsilon",
+  "parents": [
+   "epsilon-f",
+   "epsilon-m"
+  ],
+  "weights": [
+   0.5,
+   0.5
+  ],
+  "seed": 504,
+  "look": "cutout",
+  "W": 600,
+  "H": 750
+ },
+ {
+  "name": "Invalid",
+  "parents": [
+   "alpha-f",
+   "alpha-m",
+   "beta-f",
+   "beta-m",
+   "gamma-f",
+   "gamma-m",
+   "delta-f2",
+   "delta-m",
+   "epsilon-f",
+   "epsilon-m"
+  ],
+  "weights": [
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1
+  ],
+  "seed": 599,
+  "look": "cutout",
+  "W": 600,
+  "H": 750
+ }
+]
