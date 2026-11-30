@@ -132,3 +132,17 @@ test('the wipe says what is kept, and STOP keeps nothing', () => {
   assert.match(run(false), /The wall keeps you as I saw you/);
   assert.match(run(true), /Nothing kept/);
 });
+
+test('a visitor who shows nothing is nudged, then guessed', () => {
+  const { bus, visit, wait } = rig();
+  bus.emit('person.seen'); wait(5); bus.emit('phone.placed');
+  const lines = []; bus.on('stage', (s) => lines.push(s.line));
+  wait(24);
+  assert.equal(visit.stage, 'you');
+  wait(2);
+  assert.equal(visit.stage, 'you');
+  assert.match(lines.at(-1), /nothing to show me/);
+  wait(5);
+  assert.equal(visit.stage, 'sorted');
+  assert.equal(visit.verdict.caste, 'Epsilon');
+});

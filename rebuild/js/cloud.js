@@ -13,7 +13,7 @@ import * as THREE from './vendor/three/three.module.js';
 import { CONFIG } from './config.js';
 import { trianglesFromObj, verticesFromObj } from './offspring.js';
 import { N } from './offspring.js';
-import { sampleMesh, templateCloud, templateMarks, featureShift, pointRand, liveFrame } from './points.js';
+import { sampleMesh, templateCloud, templateMarks, featureShift, keptShape, pointRand, liveFrame, PIC } from './points.js';
 
 const COUNT = Number(new URLSearchParams(location.search).get('points')) || 110000; // ?points= for slow machines
 const FACES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Invalid']; // the template faces
@@ -47,7 +47,8 @@ export class FaceCloud {
     const sample = sampleMesh(tris, FACES.map((c) => shapes[c]), COUNT);
     this.templates = Object.fromEntries(FACES.map((c, i) => [c, templateCloud(shapes[c], pics[i], verts, sample)]));
     this.marks = Object.fromEntries(FACES.map((c) => [c, templateMarks(shapes[c], verts)]));
-    this.build(sample, pointRand(sample, shapes.Invalid));
+    this.sample = sample; this.rand = pointRand(sample, shapes.Invalid);
+    this.build(sample, this.rand);
     this.ready = true;
   }
 
@@ -131,6 +132,7 @@ export class FaceCloud {
   update(face) {
     if (!this.ready || !face) return;
     const { world, uv, yaw, pitch } = liveFrame(face.points, this.video.videoWidth, this.video.videoHeight);
+    this.world = world;
     const shift = this.caste ? featureShift(world, this.marks[this.caste]) : null, d = this.lm.image.data;
     for (let i = 0; i < N; i++) {
       d.set([world[i * 3], world[i * 3 + 1], world[i * 3 + 2], 1], i * 4);
@@ -165,5 +167,46 @@ export class FaceCloud {
     this.renderer.render(this.scene, this.camera);
   }
 
-  reset() { this.share = this.target = 0; this.stir = 0; this.caste = null; this.mat && (this.mat.uniforms.seen.value = 0); }
+  reset() { this.share = this.target = 0; this.stir = 0; this.caste = null; this.world = null; this.mat && (this.mat.uniforms.seen.value = 0); }
+
+  // The machine's version of the visitor, for the wall (Charlie, Nov 28-29): their own face
+  // shape, straight on and shifted by the caste's share, drawn as points in the caste face's
+  // skin. No camera colour is used, so no photo of them leaves the mirror. Returns a PNG
+  // data URL the size of a wall face's picture, on the same pale ground, or null.
+  portrait(caste = this.caste, share = this.target, W = 240) {
+    if (!this.ready || !this.world || !this.marks[caste]) return null;
+    const H = Math.round((W * PIC.H) / PIC.W), { count, idx, bary } = this.sample;
+    const shape = keptShape(this.world, this.marks[caste], share), col = this.templates[caste].col;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) for (let r = 0; r < 3; r++) {
+      let v = 0; for (let j = 0; j < 3; j++) v += shape[idx[i * 3 + j] * 3 + r] * bary[i * 3 + j];
+      pos[i * 3 + r] = v;
+    }
+    if (!this.still) {
+      const r = this.still = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      r.setClearColor(0xeeeeee);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+      g.setAttribute('col', new THREE.BufferAttribute(new Float32Array(count * 4), 4));
+      g.setAttribute('rand', new THREE.BufferAttribute(this.rand, 4));
+      const m = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, uniforms: { px: { value: 1 } },
+        vertexShader: `attribute vec4 col, rand; uniform float px; varying vec4 vCol;
+          void main() { vCol = col; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = px * rand.w; }`,
+        fragmentShader: `varying vec4 vCol;
+          void main() { vec2 d = gl_PointCoord - 0.5; float g = exp(-dot(d, d) * 11.0); if (vCol.a * g < 0.02) discard; gl_FragColor = vec4(vCol.rgb, vCol.a * g * 0.95); }`,
+      });
+      this.stillPts = new THREE.Points(g, m); this.stillPts.frustumCulled = false;
+      this.stillScene = new THREE.Scene(); this.stillScene.add(this.stillPts);
+      // the same framing as the wall faces' pictures: 2 units across, eyes at EYE_Y
+      this.stillCam = new THREE.OrthographicCamera(-1, 1, PIC.H / PIC.W, -PIC.H / PIC.W, -10, 10);
+    }
+    this.still.setSize(W, H, false);
+    const g = this.stillPts.geometry;
+    g.attributes.position.array.set(pos); g.attributes.position.needsUpdate = true;
+    g.attributes.col.array.set(col); g.attributes.col.needsUpdate = true;
+    this.stillPts.material.uniforms.px.value = (W / 240) * 3.2;
+    this.still.render(this.stillScene, this.stillCam);
+    return this.still.domElement.toDataURL('image/png');
+  }
 }

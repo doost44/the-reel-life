@@ -16,6 +16,7 @@
 // fixed frame with the head's readouts.
 import { FaceReader, box, interest, restingRead, yaw } from './face.js';
 import { CONFIG } from './config.js';
+import { FACE_BLEND } from './castes.js';
 import { FaceCloud, canCloud } from './cloud.js';
 
 const KEEP_FRAMES = 18, FRAME_EVERY = 2.5, FRAME_W = 120, FRAME_H = 150;
@@ -29,7 +30,12 @@ export class Eye {
     this.clear();
     bus.on('stage', (s) => {
       this.stage = s.stage;
-      if (s.stage === 'proof' && this.lastFace) this.bus.emit('face.kept', { url: this.sketch(this.lastFace) });
+      // the wall's picture of the visitor: points in the caste face's skin (dots if there's no cloud)
+      if (['sorted', 'proof'].includes(s.stage) && this.lastFace) {
+        const caste = s.stage === 'proof' ? s.outcome?.to : s.verdict?.caste;
+        const url = this.cloud?.ready ? this.cloud.portrait(caste, FACE_BLEND[caste] ?? 1) : null;
+        this.bus.emit('face.kept', { url: url ?? this.sketch(this.lastFace) });
+      }
       if (['wipe', 'reset', 'idle'].includes(s.stage)) this.clear();
       if (['reset', 'idle'].includes(s.stage)) this.cloud?.reset();
     });

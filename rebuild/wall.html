@@ -16,6 +16,26 @@ import { Wall } from './js/wall.js';
 import { CONFIG } from './js/config.js';
 const bus = new Bus();
 new Wall(document.getElementById('wall'), bus);
+
+// Fit the whole wall to the screen: every column (the longest plus your tile) and the
+// Invalid strip show without scrolling, whatever the projector's shape. Each caste is
+// 2, 3 or 4 tiles across, whichever gives the biggest faces.
+const LONGEST = Math.max(...Object.values(CONFIG.wallColumns)) + 1, PAD = 24, GAP = 4, COLGAP = 8, HEAD = 20, LABEL = 14, INV = 0.6;
+function fit() {
+  const W = innerWidth - PAD * 2, H = innerHeight - PAD * 2;
+  let best = { tw: 0, k: 2 };
+  for (const k of [2, 3, 4]) {
+    const rows = Math.ceil(LONGEST / k);
+    const byW = (W - 4 * COLGAP - 5 * (k - 1) * GAP) / (5 * k);
+    // header + rows of tiles (picture w * 4/3 plus a label) + Invalid header + one smaller Invalid row
+    const byH = (H - HEAD - rows * GAP - 10 - HEAD - 16 - LABEL * (rows + 1)) / ((rows + INV) * 4 / 3);
+    const tw = Math.floor(Math.min(byW, byH));
+    if (tw > best.tw) best = { tw, k };
+  }
+  const css = document.documentElement.style;
+  css.setProperty('--tw', `${best.tw}px`); css.setProperty('--k', best.k); css.setProperty('--iw', `${Math.floor(best.tw * INV)}px`);
+}
+addEventListener('resize', fit); fit();
 new BroadcastChannel(CONFIG.channel).onmessage = (e) => {
   if (e.data?.type === 'stage') bus.emit('stage', e.data.s);
   if (e.data?.type === 'face.kept') bus.emit('face.kept', e.data.d);

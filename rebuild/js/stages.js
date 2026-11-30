@@ -5,7 +5,7 @@ export const STAGES = {
   idle:     { say: 'Sit. I have been waiting.' },
   seen:     { say: 'I see you. You have not been sorted.', hold: 4 },
   consent:  { say: 'Placing your phone means you agree to be sorted, in public.' },
-  you:      { say: 'Good. Show me what you like.', patience: 25, nudge: 'You have nothing to show me? Then I will guess.' },
+  you:      { say: 'Good. Show me what you like.', patience: 25, guessAfter: 5, nudge: 'You have nothing to show me? Then I will guess.' },
   assessing:{ say: 'Noted.', fullAtReels: 30, fullAtSeconds: 180 },
   // Result
   sorted:   { say: 'You are {caste}. {line}', hold: 5 },

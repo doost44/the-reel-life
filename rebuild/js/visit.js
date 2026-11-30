@@ -34,6 +34,7 @@ export class Visit {
     this.liftedAt = null;
     this.goneAt = null;
     this.assessStart = null;
+    this.nudged = false;     // said the 'nothing to show me' line at You
   }
 
   to(stage) {
@@ -49,6 +50,7 @@ export class Visit {
   line() {
     const st = STAGES[this.stage], c = this.verdict?.caste;
     if (this.stage === 'wipe' && this.endedBy) return st[this.endedBy];
+    if (this.stage === 'you' && this.nudged) return st.nudge;
     return (st.say || '')
       .replace('{caste}', c ?? '').replace('{line}', c ? CONDITIONING[c] : '').replace('{test}', c ? TESTS[c] : '')
       .replace('{proof}', this.outcome ? this.outcomeLine() : '');
@@ -134,6 +136,9 @@ export class Visit {
       return this.to('wipe');
     }
     if (this.stage === 'seen' && held >= st.hold) return this.to('consent');
+    // Nothing shown at You: the machine says so, then guesses from nothing (sorted as it can).
+    if (this.stage === 'you' && !this.nudged && held >= st.patience) { this.nudged = true; return this.bus.emit('stage', this.snapshot()); }
+    if (this.stage === 'you' && this.nudged && held >= st.patience + st.guessAfter) return this.to('sorted');
     if (this.stage === 'assessing') return this.checkFull();
     if (this.stage === 'task' && held >= st.limit) return this.finish({ passed: false, timedOut: true, proof: 'Out of time.' });
     const next = { sorted: 'task', proof: 'wipe', wipe: 'reset', reset: 'idle' }[this.stage];

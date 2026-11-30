@@ -88,7 +88,12 @@ body.with-sim .sim-only { display: flex; }
 /* ---- Wall (second screen, or inline in the sim) */
 .wall { padding: 16px; display: grid; gap: 10px; align-content: start; border-left: 1px solid var(--line); min-width: 0; }
 body.wall-only { background: #111; }
-body.wall-only .wall { border: 0; padding: 24px; }
+body.wall-only .wall { border: 0; padding: 24px; height: 100vh; overflow: hidden; justify-content: center; }
+body.wall-only .wall-cols { grid-template-columns: repeat(5, auto); justify-content: center; }
+body.wall-only .wall-col .tiles { grid-template-columns: repeat(var(--k, 2), var(--tw, 120px)); }
+body.wall-only .tile { aspect-ratio: auto; height: calc(var(--tw, 120px) * 4 / 3 + 14px); }
+body.wall-only .wall-invalid .tiles { grid-template-columns: repeat(auto-fill, var(--iw, 72px)); }
+body.wall-only .wall-invalid .tile { height: calc(var(--iw, 72px) * 4 / 3 + 14px); }
 .wall-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .wall-col h4, .wall-invalid h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .15em; color: var(--dim); font-weight: normal; }
 .wall-col .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
@@ -97,7 +102,7 @@ body.wall-only .wall { border: 0; padding: 24px; }
 .tile span { font-size: 9px; color: #666; padding: 2px 3px; }
 .tile.you { border-color: var(--mark); background: #4a4a4a; }
 .tile.kept { background: #2e2e2e; }
-.tile.pic b { left: 0; right: 0; top: 0; bottom: 14px; border: 0; background: center / contain no-repeat; }
+.tile.pic b { left: 0; right: 0; top: 0; bottom: 14px; border: 0; background: 50% 46% / auto 128% no-repeat #eee; } /* the pictures leave room round the face: crop in */
 .tile.kept span { color: #aaa; }
 .tile.you b { border-color: var(--mark); }
 .tile.you span { color: var(--ink); }

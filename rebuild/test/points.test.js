@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sampleMesh, liveFrame, pointRand, featureShift, EYE_D, EYE_Y } from '../js/points.js';
+import { sampleMesh, liveFrame, pointRand, featureShift, keptShape, EYE_D, EYE_Y } from '../js/points.js';
 import { N } from '../js/offspring.js';
 
 // A flat stand-in face: points on a grid, eye corners placed by hand.
@@ -55,4 +55,20 @@ test('the feature shift moves a face onto the other face\'s shape, but keeps its
   const s = featureShift(M, T), out = M.map((v, i) => v + s[i]);
   const d = (P, i, j) => Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]);
   for (const [i, j] of [[1, 2], [33, 263], [10, 152]]) assert.ok(Math.abs(d(out, i, j) - d(T, i, j)) < 1e-3);
+});
+
+test('the kept face is straight on, and takes the caste face at share 1', () => {
+  const r = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+  const marks = Float32Array.from({ length: N * 3 }, () => r() - 0.5);
+  // the same face, turned 25 degrees and moved: share 0 gives it back straight on, in place
+  const a = (25 * Math.PI) / 180, world = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const [x, y, z] = [marks[i * 3], marks[i * 3 + 1], marks[i * 3 + 2]];
+    world.set([Math.cos(a) * x + Math.sin(a) * z + 0.3, y - 0.1, -Math.sin(a) * x + Math.cos(a) * z], i * 3);
+  }
+  for (const share of [0, 1]) {
+    const k = keptShape(world, marks, share);
+    let err = 0; for (let i = 0; i < N * 3; i++) err = Math.max(err, Math.abs(k[i] - marks[i]));
+    assert.ok(err < 1e-4, `share ${share}: ${err}`);
+  }
 });

@@ -116,3 +116,19 @@ export function featureShift(world, marks) {
   }
   return out;
 }
+
+// The face the wall keeps (Charlie, Nov 28-29): the visitor's own shape, turned straight
+// on and shifted by their caste's share towards the caste face, in the template's frame.
+// No camera colour goes with it; it is drawn in the caste face's skin.
+export function keptShape(world, marks, share) {
+  const L = centred(world), T = centred(marks), R = bestRotation(L, T); // R turns the head to face the camera
+  const c = [0, 1, 2].map((k) => { let s = 0; for (let i = 0; i < N; i++) s += marks[i * 3 + k]; return s / N; });
+  const out = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    for (let r = 0; r < 3; r++) {
+      const front = R[r][0] * L[i * 3] + R[r][1] * L[i * 3 + 1] + R[r][2] * L[i * 3 + 2];
+      out[i * 3 + r] = c[r] + front + (T[i * 3 + r] - front) * share;
+    }
+  }
+  return out;
+}

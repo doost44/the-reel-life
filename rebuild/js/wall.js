@@ -19,7 +19,7 @@ export class Wall {
       <div class="wall-invalid"><h4>INVALID</h4><div class="tiles"></div></div>`;
     this.you = null; this.sketch = null; this.outcome = null; this.count = 0;
     bus.on('stage', (s) => this.onStage(s));
-    bus.on('face.kept', ({ url }) => { this.sketch = url; });
+    bus.on('face.kept', ({ url }) => { this.sketch = url; this.show(); });
   }
 
   place(caste, invalid = false) {
@@ -30,8 +30,16 @@ export class Wall {
     }
     const target = invalid ? this.root.querySelector('.wall-invalid .tiles') : this.root.querySelector(`.wall-col[data-c="${caste}"] .tiles`);
     target.prepend(this.you);
+    this.show();
     this.you.classList.toggle('struck', invalid);
     this.you.querySelector('span').textContent = invalid ? 'INVALID' : 'YOU';
+  }
+
+  // Your tile shows the machine's picture of you as soon as there is one.
+  show() {
+    if (!this.you || !this.sketch) return;
+    this.you.classList.add('pic');
+    this.you.querySelector('b').style.backgroundImage = `url(${this.sketch})`;
   }
 
   remove() {
@@ -55,9 +63,10 @@ export class Wall {
   }
 
   onStage(s) {
-    if (s.stage === 'sorted') { this.sketch = null; this.outcome = null; this.place(s.verdict.caste); }
+    if (s.stage === 'sorted') { this.outcome = null; this.place(s.verdict.caste); }
     if (s.stage === 'proof' && s.outcome) { this.outcome = s.outcome; this.place(s.outcome.to, s.outcome.to === 'Invalid'); }
     if (s.stage === 'wipe' && this.you) (this.outcome && s.endedBy !== 'stop' ? this.keep() : this.remove());
     if (s.stage === 'idle' && this.you) this.remove();
+    if (['reset', 'idle'].includes(s.stage)) this.sketch = null;
   }
 }
