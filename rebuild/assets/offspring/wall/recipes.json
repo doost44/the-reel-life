@@ -378,7 +378,7 @@
   "parents": [
    "delta-f2",
    "delta-m",
-   "epsilon-f",
+   "epsilon-f2",
    "pool-zitkalasa"
   ],
   "weights": [
@@ -463,7 +463,7 @@
   "parents": [
    "delta-f2",
    "delta-m",
-   "epsilon-f",
+   "epsilon-f2",
    "pool-qiujin"
   ],
   "weights": [
@@ -580,7 +580,7 @@
  {
   "name": "Epsilon-01",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "gamma-m",
    "pool-ramanujan"
@@ -597,7 +597,7 @@
  {
   "name": "Epsilon-02",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "delta-f2",
    "pool-tsuda"
@@ -614,7 +614,7 @@
  {
   "name": "Epsilon-03",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "beta-f",
    "pool-dubois"
@@ -631,7 +631,7 @@
  {
   "name": "Epsilon-04",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "alpha-f",
    "pool-wells"
@@ -648,7 +648,7 @@
  {
   "name": "Epsilon-05",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "delta-m",
    "pool-qiujin"
@@ -665,7 +665,7 @@
  {
   "name": "Epsilon-06",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "beta-m",
    "pool-tsuda"
@@ -682,7 +682,7 @@
  {
   "name": "Epsilon-07",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "delta-m",
    "pool-ramanujan"
@@ -699,7 +699,7 @@
  {
   "name": "Epsilon-08",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "delta-f2",
    "pool-zitkalasa"
@@ -716,7 +716,7 @@
  {
   "name": "Epsilon-09",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "alpha-m",
    "pool-dubois"
@@ -733,7 +733,7 @@
  {
   "name": "Epsilon-10",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "gamma-m",
    "pool-ball"
@@ -750,7 +750,7 @@
  {
   "name": "Epsilon-11",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "gamma-m",
    "pool-rizal"
@@ -767,7 +767,7 @@
  {
   "name": "Epsilon-12",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "alpha-f",
    "pool-wells"
@@ -784,7 +784,7 @@
  {
   "name": "Epsilon-13",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "gamma-m",
    "pool-luxun"
@@ -801,7 +801,7 @@
  {
   "name": "Epsilon-14",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "gamma-m",
    "pool-luxun"

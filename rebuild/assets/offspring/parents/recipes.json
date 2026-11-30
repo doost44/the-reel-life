@@ -88,9 +88,9 @@
   "look": "rendered"
  },
  {
-  "name": "epsilon-f",
+  "name": "epsilon-f2",
   "parents": [
-   "epsilon-f"
+   "epsilon-f2"
   ],
   "weights": [
    1

@@ -14,11 +14,10 @@ Public domain unless noted. `landmarks.json` holds each portrait's 468 face poin
 | delta-f.jpg | Emma Goldman (not used: hand over chin) | Delta | Emma_Goldman_seated.jpg (c. 1911) |
 | delta-f2.jpg | Maria Montessori | Delta | Maria_Montessori_(portrait).jpg |
 | delta-m.jpg | William James | Delta | William_James_b1842c.jpg (1903) |
-| epsilon-f.jpg | Alice Lee | Epsilon | Alice_Lee_(statistician).jpg |
-| epsilon-f2.jpg | Florence Nightingale (backup) | Epsilon | Florence_Nightingale_(H_Hering_NPG_x82368).jpg (c. 1860) |
+| epsilon-f.jpg | Alice Lee (not used: portrait too small) | Epsilon | Alice_Lee_(statistician).jpg |
+| epsilon-f2.jpg | Florence Nightingale | Epsilon | Florence_Nightingale_(H_Hering_NPG_x82368).jpg (c. 1860) |
 | epsilon-m.jpg | Francis Galton | Epsilon | Francis_Galton_1850s.jpg |
 
-To confirm before the show: Leavitt's and Montessori's Commons licence pages (the API returned no licence field).
 
 ## Added parents, from many backgrounds (Nov 29)
 

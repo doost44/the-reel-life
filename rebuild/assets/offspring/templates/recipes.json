@@ -126,7 +126,7 @@
  {
   "name": "Epsilon",
   "parents": [
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m",
    "pool-ramanujan",
    "pool-dubois",
@@ -165,7 +165,7 @@
    "gamma-m",
    "delta-f2",
    "delta-m",
-   "epsilon-f",
+   "epsilon-f2",
    "epsilon-m"
   ],
   "weights": [
