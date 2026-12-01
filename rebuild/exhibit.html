@@ -60,6 +60,21 @@ if (sim) {
 }
 window.reel = { bus, visit, eye };
 
+// A small white circle, bottom right, opens editing mode (the sim panel) after the code 4002
+// (Charlie, Dec 1). A casual lock for the exhibit floor, not security: the page is public.
+{
+  const dot = document.createElement('button'); dot.className = 'editdot'; dot.setAttribute('aria-label', sim ? 'Leave editing mode' : 'Editing mode');
+  const code = document.createElement('input'); code.className = 'editcode'; code.type = 'password'; code.inputMode = 'numeric'; code.placeholder = 'code'; code.hidden = true;
+  document.body.append(code, dot);
+  const go = (on) => { const q = new URLSearchParams(location.search); on ? q.set('sim', '') : q.delete('sim'); location.search = q.toString().replace(/sim=(&|$)/, 'sim$1'); };
+  dot.onclick = () => { if (sim) return go(false); code.hidden = !code.hidden; code.value = ''; if (!code.hidden) code.focus(); };
+  code.onkeydown = (e) => {
+    e.stopPropagation(); // typing the code must not press STOP or LIKE
+    if (e.key === 'Escape') code.hidden = true;
+    if (e.key === 'Enter') { if (code.value === '4002') go(true); else { code.value = ''; code.classList.add('no'); setTimeout(() => code.classList.remove('no'), 400); } }
+  };
+}
+
 // ?test records the walkthrough into rebuild/data/tests/ (needs py rebuild/tools/serve.py)
 if (params.has('test')) {
   const { startExhibitTest } = await import('./js/testmode.js');
