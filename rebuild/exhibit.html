@@ -22,14 +22,20 @@ import { Eye } from './js/eye.js';
 const params = new URLSearchParams(location.search);
 const sim = params.has('sim');
 
+// Settings changed in editing mode stick on this computer (Charlie, Dec 1). Voice is on by default.
+const SETTINGS = 'reel-life-settings';
+const settings = { voice: true, speed: 1 };
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS) || '{}')); } catch {}
+const saveSettings = () => { try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch {} };
+
 // Sim clock: holds can run faster, but tests always run in real time.
-let t = 0, last = performance.now(), speed = 1;
+let t = 0, last = performance.now(), speed = sim ? settings.speed : 1;
 const bus = new Bus();
 const visit = new Visit(bus, () => t);
 // In the sim the "open link" goes to the bundled profile page; the QR always carries the public link.
 // The webcam: on by itself at the exhibit, on a button in the sim (?nocam keeps it off).
 const eye = new Eye(bus);
-const screen = new Screen(document.getElementById('screen'), bus, { previewBase: sim ? 'profile.html' : null, eye });
+const screen = new Screen(document.getElementById('screen'), bus, { voice: settings.voice, previewBase: sim ? 'profile.html' : null, eye });
 screen.onStage(visit.snapshot());
 setInterval(() => {
   const now = performance.now();
@@ -50,7 +56,7 @@ if (sim) {
   const panel = document.getElementById('sim'), wallview = document.getElementById('wallview');
   panel.hidden = false; wallview.hidden = false;
   new Wall(wallview, bus);   // the wall, inline beside the mirror, for testing on one screen
-  mountSim(panel, bus, visit, { screen, eye, setSpeed: (v) => { speed = v; } });
+  mountSim(panel, bus, visit, { screen, eye, setSpeed: (v) => { speed = v; }, settings, saveSettings });
   // the webcam starts by itself here too (Charlie, Nov 30: after a reload the mirror stayed
   // empty until "Use webcam" was pressed); ?nocam keeps it off
   if (!params.has('nocam')) eye.start();

@@ -63,8 +63,11 @@ export function mountSim(root, bus, visit, opts) {
     };
   });
   $('.jump').onchange = (e) => bus.emit('force', { stage: e.target.value });
-  $('.voice').onchange = (e) => { opts.screen.voice = e.target.checked; };
-  $('.speed').onchange = (e) => { opts.setSpeed(+e.target.value); };
+  // the options stick (opts.settings, saved in this browser); voice starts on
+  const set = opts.settings ?? { voice: opts.screen.voice, speed: 1 }, save = opts.saveSettings ?? (() => {});
+  $('.voice').checked = !!set.voice; $('.speed').value = String(set.speed ?? 1);
+  $('.voice').onchange = (e) => { opts.screen.voice = set.voice = e.target.checked; save(); };
+  $('.speed').onchange = (e) => { set.speed = +e.target.value; opts.setSpeed(set.speed); save(); };
 
   const log = $('.log');
   bus.on('*', (d, type) => {
