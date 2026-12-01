@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Life Greybox</title>
+<link rel="stylesheet" href="greybox.css">
+</head>
+<body>
+<main id="screen"></main>
+<section id="wallview" hidden></section>
+<aside id="sim" hidden></aside>
+<script type="module">
+import { Bus } from './js/bus.js';
+import { Visit } from './js/visit.js';
+import { Screen } from './js/screen.js';
+import { Wall } from './js/wall.js';
+import { CONFIG } from './js/config.js';
+import { mountSim } from './js/sim.js';
+import { Eye } from './js/eye.js';
+
+const params = new URLSearchParams(location.search);
+const sim = params.has('sim');
+
+// Settings changed in editing mode stick on this computer (Charlie, Dec 1). Voice is on by default.
+const SETTINGS = 'reel-life-settings';
+const settings = { voice: true, speed: 1 };
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS) || '{}')); } catch {}
+const saveSettings = () => { try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch {} };
+
+// Sim clock: holds can run faster, but tests always run in real time.
+let t = 0, last = performance.now(), speed = sim ? settings.speed : 1;
+const bus = new Bus();
+const visit = new Visit(bus, () => t);
+// In the sim the "open link" goes to the bundled profile page; the QR always carries the public link.
+// The webcam: on by itself at the exhibit, on a button in the sim (?nocam keeps it off).
+const eye = new Eye(bus);
+const screen = new Screen(document.getElementById('screen'), bus, { voice: settings.voice, previewBase: sim ? 'profile.html' : null, eye });
+screen.onStage(visit.snapshot());
+setInterval(() => {
+  const now = performance.now();
+  t += ((now - last) / 1000) * (visit.stage === 'task' ? 1 : speed);
+  last = now; visit.tick();
+}, 100);
+
+// The wall runs in its own window (wall.html) on the second screen and follows this visit.
+const channel = 'BroadcastChannel' in window ? new BroadcastChannel(CONFIG.channel) : null;
+bus.on('stage', (s) => channel?.postMessage({ type: 'stage', s: JSON.parse(JSON.stringify(s)) }));
+bus.on('face.kept', (d) => channel?.postMessage({ type: 'face.kept', d }));
+
+// Arcade buttons arrive as keys from the USB encoder: S is STOP, L is LIKE.
+addEventListener('keydown', (e) => { if (e.key === 's' || e.key === 'S') bus.emit('stop'); });
+
+if (sim) {
+  document.body.classList.add('with-sim');
+  const panel = document.getElementById('sim'), wallview = document.getElementById('wallview');
+  panel.hidden = false; wallview.hidden = false;
+  new Wall(wallview, bus);   // the wall, inline beside the mirror, for testing on one screen
+  mountSim(panel, bus, visit, { screen, eye, setSpeed: (v) => { speed = v; }, settings, saveSettings });
+  // the webcam starts by itself here too (Charlie, Nov 30: after a reload the mirror stayed
+  // empty until "Use webcam" was pressed); ?nocam keeps it off
+  if (!params.has('nocam')) eye.start();
+} else {
+  if (!params.has('nocam')) eye.start();
+  addEventListener('keydown', (e) => { if (e.key === 'l' || e.key === 'L') bus.emit('reel.liked', {}); });
+}
+window.reel = { bus, visit, eye };
+
+// A small white circle, bottom right, opens editing mode (the sim panel) after the code 4002
+// (Charlie, Dec 1). A casual lock for the exhibit floor, not security: the page is public.
+{
+  const dot = document.createElement('button'); dot.className = 'editdot'; dot.setAttribute('aria-label', sim ? 'Leave editing mode' : 'Editing mode');
+  const code = document.createElement('input'); code.className = 'editcode'; code.type = 'password'; code.inputMode = 'numeric'; code.placeholder = 'code'; code.hidden = true;
+  // styled here too, so a cached old stylesheet can't turn it into a bar
+  dot.style.cssText = 'all:unset;position:fixed;right:12px;bottom:12px;width:9px;height:9px;border-radius:50%;background:#fff;opacity:.7;cursor:pointer;z-index:50;box-sizing:border-box;';
+  code.style.cssText = 'position:fixed;right:30px;bottom:6px;width:64px;padding:3px 6px;font:13px ui-monospace,monospace;background:#111;color:#eee;border:1px solid #555;z-index:50;';
+  document.body.append(code, dot);
+  const go = (on) => { const q = new URLSearchParams(location.search); on ? q.set('sim', '') : q.delete('sim'); location.search = q.toString().replace(/sim=(&|$)/, 'sim$1'); };
+  dot.onclick = () => { if (sim) return go(false); code.hidden = !code.hidden; code.value = ''; if (!code.hidden) code.focus(); };
+  code.onkeydown = (e) => {
+    e.stopPropagation(); // typing the code must not press STOP or LIKE
+    if (e.key === 'Escape') code.hidden = true;
+    if (e.key === 'Enter') { if (code.value === '4002') go(true); else { code.value = ''; code.classList.add('no'); setTimeout(() => code.classList.remove('no'), 400); } }
+  };
+}
+
+// ?test records the walkthrough into rebuild/data/tests/ (needs py rebuild/tools/serve.py)
+if (params.has('test')) {
+  const { startExhibitTest } = await import('./js/testmode.js');
+  startExhibitTest({ bus, visit, mirror: () => (eye.cloud?.ready ? eye.cloud.canvas : null) });
+}
+</script>
+</body>
+</html>

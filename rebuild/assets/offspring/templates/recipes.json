@@ -1,0 +1,186 @@
+[
+ {
+  "name": "Alpha",
+  "parents": [
+   "alpha-f",
+   "alpha-m",
+   "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-qiujin"
+  ],
+  "weights": [
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
+  ],
+  "seed": 500,
+  "look": "rendered"
+ },
+ {
+  "name": "Beta",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-qiujin"
+  ],
+  "weights": [
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
+  ],
+  "seed": 501,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-qiujin"
+  ],
+  "weights": [
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
+  ],
+  "seed": 502,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-qiujin"
+  ],
+  "weights": [
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
+  ],
+  "seed": 503,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "pool-ramanujan",
+   "pool-dubois",
+   "pool-zitkalasa",
+   "pool-wells",
+   "pool-ball",
+   "pool-luxun",
+   "pool-rizal",
+   "pool-tsuda",
+   "pool-qiujin"
+  ],
+  "weights": [
+   0.3,
+   0.3,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446,
+   0.044444444444444446
+  ],
+  "seed": 504,
+  "look": "rendered"
+ },
+ {
+  "name": "Invalid",
+  "parents": [
+   "alpha-f",
+   "alpha-m",
+   "beta-f",
+   "beta-m",
+   "gamma-f",
+   "gamma-m",
+   "delta-f2",
+   "delta-m",
+   "epsilon-f2",
+   "epsilon-m"
+  ],
+  "weights": [
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1
+  ],
+  "seed": 599,
+  "look": "rendered"
+ }
+]

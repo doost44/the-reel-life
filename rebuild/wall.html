@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Life Wall</title>
+<link rel="stylesheet" href="greybox.css">
+</head>
+<body class="wall-only">
+<main id="wall"></main>
+<script type="module">
+// The wall for the room, on the second monitor or projector. It mirrors the
+// exhibit's visit over a BroadcastChannel (same browser or Electron app, one laptop).
+import { Bus } from './js/bus.js';
+import { Wall, clearWall } from './js/wall.js';
+import { WallCloud } from './js/wallcloud.js';
+import { CONFIG } from './js/config.js';
+const bus = new Bus();
+// ?clearwall empties the saved visitors (the end of the show), then loads the plain wall
+if (new URLSearchParams(location.search).has('clearwall')) { clearWall(); location.replace(location.pathname); }
+// this screen keeps the visitors between reloads; the sim's inline copy of the wall doesn't
+new Wall(document.getElementById('wall'), bus, { persist: true });
+// the stand-in faces as swaying dot clouds; if that fails, the pictures stay
+const cloud = new WallCloud(document.getElementById('wall'));
+cloud.start().catch((e) => console.warn('wall cloud off:', e));
+// ?test: picture the wall at each stage of a recorded walkthrough (exhibit.html?test)
+if (new URLSearchParams(location.search).has('test')) {
+  import('./js/testmode.js').then(({ startWallTest }) => startWallTest({ root: document.getElementById('wall'), cloud }));
+}
+
+// Fit the whole wall to the screen: every column (the longest plus your tile) and the
+// Invalid strip show without scrolling, whatever the projector's shape. Each caste is
+// 2, 3 or 4 tiles across, whichever gives the biggest faces.
+const LONGEST = Math.max(...Object.values(CONFIG.wallColumns)) + 1, PAD = 24, GAP = 4, COLGAP = 8, HEAD = 20, LABEL = 14, INV = 0.6;
+function fit() {
+  const W = innerWidth - PAD * 2, H = innerHeight - PAD * 2;
+  let best = { tw: 0, k: 2 };
+  for (const k of [2, 3, 4]) {
+    const rows = Math.ceil(LONGEST / k);
+    const byW = (W - 4 * COLGAP - 5 * (k - 1) * GAP) / (5 * k);
+    // header + rows of tiles (picture w * 4/3 plus a label) + Invalid header + one smaller Invalid row
+    const byH = (H - HEAD - rows * GAP - 10 - HEAD - 16 - LABEL * (rows + 1)) / ((rows + INV) * 4 / 3);
+    const tw = Math.floor(Math.min(byW, byH));
+    if (tw > best.tw) best = { tw, k };
+  }
+  const css = document.documentElement.style;
+  css.setProperty('--tw', `${best.tw}px`); css.setProperty('--k', best.k); css.setProperty('--iw', `${Math.floor(best.tw * INV)}px`);
+}
+addEventListener('resize', fit); fit();
+new BroadcastChannel(CONFIG.channel).onmessage = (e) => {
+  if (e.data?.type === 'stage') bus.emit('stage', e.data.s);
+  if (e.data?.type === 'face.kept') bus.emit('face.kept', e.data.d);
+};
+</script>
+</body>
+</html>

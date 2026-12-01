@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Reel Life Profile</title>
+<style>
+/* Grey boxes. The look arrives in the visual phase. */
+:root { --bg: #1b1b1b; --box: #3a3a3a; --line: #5a5a5a; --ink: #d8d8d8; --dim: #8a8a8a; --mark: #e0e0e0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; padding: 24px 16px; }
+main { max-width: 420px; margin: 0 auto; display: grid; gap: 16px; }
+h1 { font-size: 12px; letter-spacing: .15em; color: var(--dim); margin: 0; font-weight: 400; }
+.face { position: relative; aspect-ratio: 3/4; background: #eee; display: grid; place-items: center; color: #222; overflow: hidden; }
+.face canvas, .face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.face.invalid canvas, .face.invalid img { opacity: .6; }
+.face.invalid::before { content: ''; position: absolute; left: 10%; right: 10%; top: 50%; border-top: 2px solid var(--mark); transform: rotate(-12deg); }
+.caste { font-size: 28px; letter-spacing: .08em; margin: 0; }
+.sub { color: var(--dim); margin: 0; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
+dt { color: var(--dim); }
+dd { margin: 0; }
+.note { color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<main id="card"><h1>THE REEL LIFE</h1><p class="sub">Scan the QR code at the exhibit to see your profile here.</p></main>
+<script type="module">
+import { unpackFace, drawFace } from './js/miniface.js';
+// Everything shown here comes from the link itself (after the #). Browsers do not
+// send that part to any server, and this page sends nothing anywhere.
+const CLAIMS = {
+  Alpha: 'The most intelligent viewer in the room. Asked to prove it.',
+  Beta: 'Reliable. Asked to prove you are human.',
+  Gamma: 'Perceptive. Asked to show it.',
+  Delta: 'Impulsive. Asked to wait.',
+  Epsilon: 'Not tested. Averaged.',
+  Invalid: 'Failed the test. Asked to leave.',
+};
+function decode(part) {
+  const b = part.replace(/-/g, '+').replace(/_/g, '/');
+  const bytes = Uint8Array.from(atob(b + '==='.slice((b.length + 3) % 4)), (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+try {
+  if (!location.hash) throw new Error('no profile');
+  const [main, mini] = location.hash.replace(/^#/, '').split('.');
+  const p = decode(main);
+  let you = null; try { you = mini ? unpackFace(mini) : null; } catch { you = null; }
+  const card = document.getElementById('card');
+  card.innerHTML = '';
+  card.append(el('h1', 'YOUR PROFILE, AS THE MACHINE WROTE IT'));
+  const face = el('div', null, `face${p.t === 'Invalid' ? ' invalid' : ''}`);
+  // Their face: the wall's picture of them from the exhibit's laptop (?p=, on its Wi-Fi), else
+  // the small copy packed in the link, else the caste's template.
+  const template = () => { const img = el('img'); img.alt = `${p.t} template`; img.src = `assets/offspring/templates-cut/${p.t}.png`; face.replaceChildren(img); };
+  const packed = () => { if (!you) return template(); const c = document.createElement('canvas'); drawFace(c, you); face.replaceChildren(c); };
+  const still = new URLSearchParams(location.search).get('p');
+  if (still && /^[A-Za-z0-9_-]{8,64}$/.test(still)) {
+    const img = el('img'); img.alt = 'your face, as the wall keeps it';
+    img.onerror = packed; img.src = `data/portraits/${still}.png`; face.append(img);
+  } else packed();
+  card.append(face, el('p', p.t.toUpperCase(), 'caste'));
+  card.append(el('p', p.c !== p.t ? `Sorted ${p.c}. Moved to ${p.t} after the test.` : CLAIMS[p.t], 'sub'));
+  const dl = el('dl');
+  const row = (k, v) => { dl.append(el('dt', k), el('dd', v)); };
+  row('Claim', CLAIMS[p.c]);
+  if (p.p) row('Proof', p.p);
+  row('Because', p.w);
+  row('Reels', String(p.n));
+  row('Likes', String(p.l));
+  row('Typical watch', `${p.d} s`);
+  row('Skipped', `${p.k}%`);
+  row('Focus', `${p.f}% of likes in your top two categories`);
+  card.append(dl);
+  card.append(el('p', (still || you ? 'The face above is the machine\'s version of you, as its wall keeps it: dots in your colours, not a photo. ' : 'The face above is the template the machine gave you, not a photo of you. ') + 'This page was built from the link you scanned. The exhibit deleted your reels, frames and this profile. It kept one thing: the machine\'s version of your face, on its wall, made of coarse, cold dots in your colours. Not a photo. You could erase it by pressing STOP at the end. This page sends nothing anywhere.', 'note'));
+} catch (e) { /* the default card stays */ }
+</script>
+</body>
+</html>

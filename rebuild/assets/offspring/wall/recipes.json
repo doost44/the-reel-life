@@ -1,0 +1,818 @@
+[
+ {
+  "name": "Alpha-01",
+  "parents": [
+   "alpha-f",
+   "alpha-m",
+   "beta-f",
+   "pool-ramanujan"
+  ],
+  "weights": [
+   0.057773073753087115,
+   0.19948048774178487,
+   0.13789571837987752,
+   0.6048507201252505
+  ],
+  "seed": 1932,
+  "look": "rendered"
+ },
+ {
+  "name": "Alpha-02",
+  "parents": [
+   "alpha-f",
+   "alpha-m",
+   "delta-m",
+   "pool-ball"
+  ],
+  "weights": [
+   0.1581544864715513,
+   0.04954461652995387,
+   0.12724632422905416,
+   0.6650545727694407
+  ],
+  "seed": 1933,
+  "look": "rendered"
+ },
+ {
+  "name": "Alpha-03",
+  "parents": [
+   "alpha-f",
+   "alpha-m",
+   "delta-f2",
+   "pool-zitkalasa"
+  ],
+  "weights": [
+   0.10332545328839275,
+   0.16135307845705602,
+   0.08497089778538794,
+   0.6503505704691633
+  ],
+  "seed": 1934,
+  "look": "rendered"
+ },
+ {
+  "name": "Alpha-04",
+  "parents": [
+   "alpha-f",
+   "alpha-m",
+   "gamma-f",
+   "pool-rizal"
+  ],
+  "weights": [
+   0.349350742415533,
+   0.08008864244724753,
+   0.06294152557384224,
+   0.5076190895633772
+  ],
+  "seed": 1935,
+  "look": "rendered"
+ },
+ {
+  "name": "Beta-01",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "gamma-f",
+   "pool-ball"
+  ],
+  "weights": [
+   0.3145399680761031,
+   0.08253440811025288,
+   0.06688199394848199,
+   0.5360436298651621
+  ],
+  "seed": 1936,
+  "look": "rendered"
+ },
+ {
+  "name": "Beta-02",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "gamma-f",
+   "pool-wells"
+  ],
+  "weights": [
+   0.2408983709118883,
+   0.19519761029485658,
+   0.11013365823309869,
+   0.4537703605601564
+  ],
+  "seed": 1937,
+  "look": "rendered"
+ },
+ {
+  "name": "Beta-03",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "gamma-f",
+   "pool-luxun"
+  ],
+  "weights": [
+   0.29848696184862933,
+   0.10092054455954048,
+   0.10814396811183542,
+   0.49244852547999474
+  ],
+  "seed": 1938,
+  "look": "rendered"
+ },
+ {
+  "name": "Beta-04",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "delta-m",
+   "pool-zitkalasa"
+  ],
+  "weights": [
+   0.2109353147075789,
+   0.039329078271864146,
+   0.05274014926981181,
+   0.6969954577507451
+  ],
+  "seed": 1939,
+  "look": "rendered"
+ },
+ {
+  "name": "Beta-05",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "alpha-m",
+   "pool-ramanujan"
+  ],
+  "weights": [
+   0.1277706658773834,
+   0.09654883902252076,
+   0.13025054128374905,
+   0.6454299538163468
+  ],
+  "seed": 1940,
+  "look": "rendered"
+ },
+ {
+  "name": "Beta-06",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "gamma-m",
+   "pool-tsuda"
+  ],
+  "weights": [
+   0.2433906320047072,
+   0.19295551939565028,
+   0.07253609176259489,
+   0.4911177568370476
+  ],
+  "seed": 1941,
+  "look": "rendered"
+ },
+ {
+  "name": "Beta-07",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "gamma-m",
+   "pool-rizal"
+  ],
+  "weights": [
+   0.2615765567236802,
+   0.21615603707532968,
+   0.05499450673814863,
+   0.46727289946284145
+  ],
+  "seed": 1942,
+  "look": "rendered"
+ },
+ {
+  "name": "Beta-08",
+  "parents": [
+   "beta-f",
+   "beta-m",
+   "gamma-m",
+   "pool-dubois"
+  ],
+  "weights": [
+   0.21379518175255033,
+   0.07454660495985774,
+   0.08059955730568619,
+   0.6310586559819058
+  ],
+  "seed": 1943,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-01",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "delta-f2",
+   "pool-ramanujan"
+  ],
+  "weights": [
+   0.23060105429823252,
+   0.04322904934314341,
+   0.11403804251458496,
+   0.6121318538440391
+  ],
+  "seed": 1944,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-02",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "epsilon-m",
+   "pool-wells"
+  ],
+  "weights": [
+   0.1933491197860639,
+   0.13366967714588834,
+   0.05500690850894899,
+   0.6179742945590988
+  ],
+  "seed": 1945,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-03",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "alpha-f",
+   "pool-qiujin"
+  ],
+  "weights": [
+   0.09120333132280409,
+   0.3582086107885242,
+   0.06473302391823382,
+   0.48585503397043794
+  ],
+  "seed": 1946,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-04",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "delta-m",
+   "pool-dubois"
+  ],
+  "weights": [
+   0.16881222925537906,
+   0.0876423873434058,
+   0.08477811149787158,
+   0.6587672719033435
+  ],
+  "seed": 1947,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-05",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "delta-f2",
+   "pool-luxun"
+  ],
+  "weights": [
+   0.1195438145897947,
+   0.11808124820183595,
+   0.11219133601989598,
+   0.6501836011884734
+  ],
+  "seed": 1948,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-06",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "delta-f2",
+   "pool-ramanujan"
+  ],
+  "weights": [
+   0.0533024682071454,
+   0.026652117318993262,
+   0.12007204841356725,
+   0.7999733660602941
+  ],
+  "seed": 1949,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-07",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "delta-f2",
+   "pool-ball"
+  ],
+  "weights": [
+   0.07354524417555629,
+   0.17752368973792787,
+   0.1376051861559972,
+   0.6113258799305186
+  ],
+  "seed": 1950,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-08",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "alpha-f",
+   "pool-tsuda"
+  ],
+  "weights": [
+   0.0616849241052239,
+   0.11365999344545914,
+   0.12863182991277428,
+   0.6960232525365427
+  ],
+  "seed": 1951,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-09",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "alpha-m",
+   "pool-rizal"
+  ],
+  "weights": [
+   0.05873280732160302,
+   0.06554319978492473,
+   0.13281741642858835,
+   0.7429065764648839
+  ],
+  "seed": 1952,
+  "look": "rendered"
+ },
+ {
+  "name": "Gamma-10",
+  "parents": [
+   "gamma-f",
+   "gamma-m",
+   "delta-m",
+   "pool-zitkalasa"
+  ],
+  "weights": [
+   0.11871651659790897,
+   0.11092415268461683,
+   0.05848010766785592,
+   0.7118792230496183
+  ],
+  "seed": 1953,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-01",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "epsilon-f2",
+   "pool-zitkalasa"
+  ],
+  "weights": [
+   0.08259129978804663,
+   0.13297588636079066,
+   0.1411418162053451,
+   0.6432909976458177
+  ],
+  "seed": 1954,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-02",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "beta-m",
+   "pool-ramanujan"
+  ],
+  "weights": [
+   0.3099458212707877,
+   0.07314288758442405,
+   0.1068643868668005,
+   0.5100469042779878
+  ],
+  "seed": 1955,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-03",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "epsilon-m",
+   "pool-ramanujan"
+  ],
+  "weights": [
+   0.13255652663928155,
+   0.1857257690776449,
+   0.10443343461956829,
+   0.5772842696635052
+  ],
+  "seed": 1956,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-04",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "alpha-f",
+   "pool-rizal"
+  ],
+  "weights": [
+   0.09364842039161851,
+   0.08893726428410482,
+   0.09545233871322126,
+   0.7219619766110554
+  ],
+  "seed": 1957,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-05",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "alpha-f",
+   "pool-wells"
+  ],
+  "weights": [
+   0.08463441516262474,
+   0.04675113497312187,
+   0.1164088930701837,
+   0.7522055567940698
+  ],
+  "seed": 1958,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-06",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "epsilon-f2",
+   "pool-qiujin"
+  ],
+  "weights": [
+   0.06460141114709576,
+   0.17986958302738473,
+   0.0517771129263565,
+   0.7037518928991631
+  ],
+  "seed": 1959,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-07",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "gamma-f",
+   "pool-wells"
+  ],
+  "weights": [
+   0.14208312580270144,
+   0.24736289632598485,
+   0.08221669772174209,
+   0.5283372801495716
+  ],
+  "seed": 1960,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-08",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "beta-f",
+   "pool-ball"
+  ],
+  "weights": [
+   0.06103377328314115,
+   0.06566097927219942,
+   0.0969326502410695,
+   0.77637259720359
+  ],
+  "seed": 1961,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-09",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "gamma-f",
+   "pool-dubois"
+  ],
+  "weights": [
+   0.1354100372923369,
+   0.06658307427523481,
+   0.08425755200441927,
+   0.713749336428009
+  ],
+  "seed": 1962,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-10",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "gamma-m",
+   "pool-rizal"
+  ],
+  "weights": [
+   0.22265506204796484,
+   0.08770569949763359,
+   0.13951899490784853,
+   0.550120243546553
+  ],
+  "seed": 1963,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-11",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "alpha-m",
+   "pool-luxun"
+  ],
+  "weights": [
+   0.09288463346898704,
+   0.3093623807536796,
+   0.054254669114015996,
+   0.5434983166633174
+  ],
+  "seed": 1964,
+  "look": "rendered"
+ },
+ {
+  "name": "Delta-12",
+  "parents": [
+   "delta-f2",
+   "delta-m",
+   "beta-m",
+   "pool-tsuda"
+  ],
+  "weights": [
+   0.1506547800580437,
+   0.08998969808794319,
+   0.07583760719280691,
+   0.6835179146612063
+  ],
+  "seed": 1965,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-01",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "gamma-m",
+   "pool-ramanujan"
+  ],
+  "weights": [
+   0.1615059371337421,
+   0.2437182533789299,
+   0.051574084511958065,
+   0.5432017249753699
+  ],
+  "seed": 1966,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-02",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "delta-f2",
+   "pool-tsuda"
+  ],
+  "weights": [
+   0.08027108963617116,
+   0.09681489374450411,
+   0.09633667587768287,
+   0.7265773407416418
+  ],
+  "seed": 1967,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-03",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "beta-f",
+   "pool-dubois"
+  ],
+  "weights": [
+   0.05489462273734798,
+   0.020323211517378856,
+   0.14779496842529627,
+   0.7769871973199769
+  ],
+  "seed": 1968,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-04",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "alpha-f",
+   "pool-wells"
+  ],
+  "weights": [
+   0.05248123676098814,
+   0.10077671428628332,
+   0.09830643075983972,
+   0.7484356181928888
+  ],
+  "seed": 1969,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-05",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "delta-m",
+   "pool-qiujin"
+  ],
+  "weights": [
+   0.03354603195407608,
+   0.06910730946033077,
+   0.11752993834670633,
+   0.7798167202388868
+  ],
+  "seed": 1970,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-06",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "beta-m",
+   "pool-tsuda"
+  ],
+  "weights": [
+   0.053658395133775266,
+   0.04215022133304511,
+   0.10482445515226574,
+   0.7993669283809139
+  ],
+  "seed": 1971,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-07",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "delta-m",
+   "pool-ramanujan"
+  ],
+  "weights": [
+   0.31116777080565217,
+   0.079151008050074,
+   0.1354953715344891,
+   0.47418584960978477
+  ],
+  "seed": 1972,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-08",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "delta-f2",
+   "pool-zitkalasa"
+  ],
+  "weights": [
+   0.13663428489933177,
+   0.11624546033447221,
+   0.08995099838357419,
+   0.6571692563826218
+  ],
+  "seed": 1973,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-09",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "alpha-m",
+   "pool-dubois"
+  ],
+  "weights": [
+   0.08292991801973126,
+   0.1660404350714043,
+   0.07983171751257033,
+   0.6711979293962941
+  ],
+  "seed": 1974,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-10",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "gamma-m",
+   "pool-ball"
+  ],
+  "weights": [
+   0.08232671518411046,
+   0.2495728867820322,
+   0.11017428829800338,
+   0.557926109735854
+  ],
+  "seed": 1975,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-11",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "gamma-m",
+   "pool-rizal"
+  ],
+  "weights": [
+   0.09263446226190246,
+   0.05967841676962168,
+   0.1416738105705008,
+   0.7060133103979751
+  ],
+  "seed": 1976,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-12",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "alpha-f",
+   "pool-wells"
+  ],
+  "weights": [
+   0.143077132561913,
+   0.25367378649328065,
+   0.14210584375541657,
+   0.46114323718938977
+  ],
+  "seed": 1977,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-13",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "gamma-m",
+   "pool-luxun"
+  ],
+  "weights": [
+   0.17907373758174164,
+   0.12228151115447601,
+   0.14097118226345628,
+   0.557673569000326
+  ],
+  "seed": 1978,
+  "look": "rendered"
+ },
+ {
+  "name": "Epsilon-14",
+  "parents": [
+   "epsilon-f2",
+   "epsilon-m",
+   "gamma-m",
+   "pool-luxun"
+  ],
+  "weights": [
+   0.12752359915044437,
+   0.09679026626530757,
+   0.12642578713130206,
+   0.649260347452946
+  ],
+  "seed": 1979,
+  "look": "rendered"
+ }
+]

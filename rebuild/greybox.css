@@ -1,0 +1,158 @@
+/* Grey boxes only. Look comes last (visual phase: Training Humans' restrained look). */
+:root { --bg: #1b1b1b; --box: #3a3a3a; --line: #5a5a5a; --ink: #d8d8d8; --dim: #8a8a8a; --mark: #e0e0e0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; display: grid; min-height: 100vh; }
+body.with-sim { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) 320px; }
+button, select { font: inherit; background: var(--box); color: var(--ink); border: 1px solid var(--line); padding: 6px 10px; cursor: pointer; }
+button:hover { border-color: var(--ink); }
+.hidden { display: none !important; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; justify-content: center; }
+.box { background: var(--box); border: 1px dashed var(--line); display: grid; place-items: center; color: var(--dim); text-align: center; }
+.sim-only { display: none; }
+body.with-sim .sim-only { display: flex; }
+.sim-only button { font-size: 12px; padding: 4px 8px; border-style: dashed; }
+
+/* ---- Mirror */
+#screen { position: relative; display: grid; gap: 14px; padding: 20px 24px; align-content: start; justify-items: center; min-width: 0; }
+.stage-tag { justify-self: start; color: var(--dim); letter-spacing: .15em; font-size: 12px; }
+.face { position: relative; height: 44vh; aspect-ratio: 3/4; max-width: 90%; }
+#screen[data-stage="task"] .face, #screen[data-stage="proof"] .face { height: 24vh; }
+#screen[data-stage="wipe"] .face { height: 34vh; } /* the wipe keeps a large mirror (you, easing back to yourself) with room for the take-home QR (Charlie, Nov 30) */
+.pane { position: absolute; inset: 0 0 32px; padding: 10px; display: flex; text-align: left; font-size: 12px; border: 1px dashed var(--line); color: var(--dim); }
+.pane.you { background: #2c2c2c; overflow: hidden; }
+.pane.you video.live { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); filter: grayscale(1); opacity: .85; }
+.pane.you span { position: relative; }
+.pane.you:has(video) span { display: none; }
+.pane.template { background: #5c5c5c; color: #222; opacity: .15; align-items: flex-end; justify-content: flex-end; text-align: right; }
+/* The caste template: the offspring face, laid over the camera at the blend's strength (a crossfade for now; the real morph comes later). */
+.pane.template.has-face { background: #222 center / cover no-repeat; color: #aaa; transition: opacity .6s; }
+/* The face as points (cloud.js): the camera picture only feeds it; the box becomes a fixed frame. */
+.pane.you canvas.cloud { position: absolute; inset: 0; width: 100%; height: 100%; }
+.face.cloud-on .pane.you { background: #f4f4f2; border-color: transparent; }
+.face.cloud-on .pane.you video.live { opacity: 0; }
+.face.cloud-on .pane.template { display: none; }
+.face.cloud-on .facebox { left: 17%; right: 17%; top: 9%; bottom: calc(32px + 6%); border-color: #1f8f7a; }
+.facebox .readout { position: absolute; left: calc(100% + 10px); top: 0; font-size: 10px; line-height: 15px; color: #8a9491; white-space: pre; }
+/* The tracker's box: thin, the only line drawn on the face. */
+.facebox { position: absolute; left: 24%; right: 24%; top: 26%; bottom: calc(32px + 20%); border: 1px solid var(--mark); pointer-events: none; }
+#screen[data-outcome="invalid"] .facebox { border-style: dashed; }
+.facebox.tracking { transition: left .1s, top .1s, width .1s, height .1s; }
+
+.blend { position: absolute; left: -70px; right: -70px; bottom: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+.meter { flex: 1; height: 6px; background: var(--box); }
+.meter i { display: block; height: 100%; width: 0; background: var(--mark); transition: width .6s; }
+.guess { text-align: center; }
+.ladder { display: flex; gap: 4px; }
+.ladder span { padding: 4px 10px; border: 1px solid var(--line); color: var(--dim); }
+.ladder span.on { background: var(--mark); color: #111; }
+.ladder span.near { border-style: dashed; border-color: var(--mark); }
+.gwhy { color: var(--dim); }
+.caption { font-size: 22px; text-align: center; max-width: 32ch; min-height: 2.8em; margin: 0; }
+#screen[data-stage="idle"] .caption, #screen[data-stage="reset"] .caption { margin-top: 30vh; }
+.note { color: var(--dim); margin: 0; text-align: center; font-size: 13px; }
+.bar { width: 100%; height: 8px; background: var(--box); }
+.bar i { display: block; height: 100%; width: 0; background: var(--mark); }
+
+/* ---- Tests */
+.task { width: min(520px, 95%); border: 1px solid var(--line); padding: 14px; background: #222; }
+.task-head { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.task-slot { display: grid; gap: 10px; justify-items: center; }
+.mini-grid { display: grid; grid-template-columns: repeat(3, 14px); gap: 2px; padding: 6px; border: 1px solid var(--line); }
+.mini-grid i { width: 14px; height: 14px; background: #2a2a2a; }
+.mini-grid i.on { background: var(--mark); }
+.puzzle { display: grid; gap: 10px; justify-items: center; }
+.seq { display: flex; gap: 8px; align-items: center; }
+.seq .q { width: 56px; height: 56px; display: grid; place-items: center; border: 1px dashed var(--line); color: var(--dim); font-size: 22px; }
+.opts { display: flex; gap: 40px; }
+.opt { opacity: .5; }
+.opt.on { opacity: 1; border-color: var(--mark); outline: 1px solid var(--mark); outline-offset: 3px; }
+.captcha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: min(330px, 100%); }
+.frame img { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1); }
+.frame { aspect-ratio: 4/5; overflow: hidden; padding: 0; font-size: 12px; cursor: pointer; position: relative; }
+.frame.cursor { border: 1px solid var(--mark); color: var(--ink); }
+.frame.picked { background: #6a6a6a; color: #111; }
+.frame.machine::after { content: ''; position: absolute; inset: 5px; border: 1px solid var(--mark); }
+.cue, .wait, .average { width: 100%; height: 120px; font-size: 22px; letter-spacing: .08em; }
+.wait.reel { background: #6a6a6a; color: #111; font-size: 16px; }
+
+/* ---- Proof and take-home */
+.proof { width: min(520px, 95%); border: 1px solid var(--line); padding: 14px; display: grid; gap: 6px; text-align: center; }
+.proof small { color: var(--dim); letter-spacing: .15em; }
+.proof p { margin: 0; font-size: 17px; }
+.proof b { letter-spacing: .12em; }
+#screen[data-outcome="invalid"] .proof b, #screen[data-outcome="down"] .proof b { text-decoration: underline; }
+.takeaway { display: flex; gap: 16px; align-items: center; border: 1px solid var(--line); padding: 12px; }
+.takeaway .qr { width: 132px; height: 132px; background: #fff; }
+.takeaway .qr svg { width: 100%; height: 100%; display: block; }
+.plink { color: var(--dim); font-size: 12px; }
+
+/* ---- Wall (second screen, or inline in the sim) */
+.wall { padding: 16px; display: grid; gap: 10px; align-content: start; border-left: 1px solid var(--line); min-width: 0; }
+body.wall-only { background: #111; }
+body.wall-only .wall { border: 0; padding: 24px; height: 100vh; overflow: hidden; justify-content: center; }
+body.wall-only .wall-cols { grid-template-columns: repeat(5, auto); justify-content: center; }
+body.wall-only .wall-col .tiles { grid-template-columns: repeat(var(--k, 2), var(--tw, 120px)); }
+body.wall-only .tile { aspect-ratio: auto; height: calc(var(--tw, 120px) * 4 / 3 + 14px); }
+body.wall-only .wall-invalid .tiles { grid-template-columns: repeat(auto-fill, var(--iw, 72px)); }
+body.wall-only .wall-invalid .tile { height: calc(var(--iw, 72px) * 4 / 3 + 14px); }
+.wall-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.wall-col h4, .wall-invalid h4 { margin: 0 0 6px; font-size: 11px; letter-spacing: .15em; color: var(--dim); font-weight: normal; }
+.wall-col .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.tile { aspect-ratio: 3/4; border: 1px solid #444; background: #262626; position: relative; display: grid; align-content: end; transition: opacity 1.2s; }
+.tile b { position: absolute; left: 22%; right: 22%; top: 16%; bottom: 30%; border: 1px solid #555; }
+.tile span { font-size: 9px; color: #666; padding: 2px 3px; }
+.tile.you { border-color: var(--mark); background: #4a4a4a; }
+.tile.kept { background: #2e2e2e; }
+.tile.pic b { left: 0; right: 0; top: 0; bottom: 14px; border: 0; background: 50% 46% / auto 128% no-repeat #eee; } /* the pictures leave room round the face: crop in */
+.tile.kept span { color: #aaa; }
+.tile.you b { border-color: var(--mark); }
+.tile.you span { color: var(--ink); }
+.tile.struck { opacity: .55; }
+.tile.struck::after { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--mark); transform: rotate(-53deg); }
+.tile.leaving { opacity: 0; }
+.tile.gone { display: none; } /* pushed out by a kept face; back if that face is erased */
+.wall-invalid { border-top: 1px solid #333; padding-top: 8px; }
+.wall-invalid .tiles { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; min-height: 30px; }
+
+/* The faces are never quite still (Charlie, Nov 30). On the wall screen each stand-in face
+   is redrawn as a swaying cloud of dots (js/wallcloud.js, a canvas over the wall); once
+   that is drawing (.wall.clouded) their flat pictures are hidden. Your picture, and a face
+   with no cloud, sways gently instead, on a clock wall.js sets per tile (--dur, --delay). */
+.wall-cloud { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 2; }
+.wall.clouded .tile[data-face] b { background-image: none !important; }
+.wall .tile.pic b { overflow: hidden; }
+.wall .tile.pic b::before { content: ''; position: absolute; inset: 0; background: inherit; pointer-events: none;
+  animation: face-drift var(--dur, 16s) ease-in-out var(--delay, 0s) infinite alternate; will-change: transform; }
+.wall.clouded .tile[data-face] b::before { content: none; }
+@keyframes face-drift {
+  0%   { transform: translate(-1.5%, 1%) scale(1.03) rotate(-.4deg); }
+  50%  { transform: translate(.5%, -1%) scale(1.055) rotate(.15deg); }
+  100% { transform: translate(1.6%, .5%) scale(1.04) rotate(.45deg); }
+}
+@media (prefers-reduced-motion: reduce) { .wall .tile.pic b::before { animation: none; } }
+
+/* ---- Sim panel */
+#sim { border-left: 1px solid var(--line); padding: 12px 14px; overflow-y: auto; max-height: 100vh; font-size: 13px; background: #151515; }
+#sim h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+#sim section { padding: 8px 0; border-top: 1px solid #2a2a2a; }
+#sim section > b { display: block; margin-bottom: 4px; }
+#sim .row { justify-content: flex-start; }
+#sim .reel { display: flex; gap: 10px; margin-top: 6px; padding: 8px; background: var(--box); }
+#sim .reel .secs { margin-left: auto; color: var(--dim); }
+#sim .log { margin: 6px 0 0; padding: 0; list-style: none; word-break: break-all; color: var(--dim); max-height: 220px; overflow: auto; }
+#sim label { margin-right: 12px; }
+#sim .camstat { align-self: center; color: var(--dim); }
+@media (max-width: 1100px) { body.with-sim { grid-template-columns: 1fr 320px; } .wall { grid-column: 1; border-left: 0; border-top: 1px solid var(--line); } #sim { grid-row: 1 / span 2; grid-column: 2; } }
+@media (max-width: 760px) { body.with-sim { grid-template-columns: 1fr; } .wall, #sim { grid-column: 1; grid-row: auto; } #sim { border-left: 0; border-top: 1px solid var(--line); max-height: none; } }
+
+/* ---- Test mode (?test, js/testmode.js): a quiet badge, the note box, a short toast */
+.test-badge { position: fixed; right: 8px; bottom: 6px; z-index: 50; font: 10px/1.4 system-ui, sans-serif; letter-spacing: .05em; color: #9a9; background: rgba(0,0,0,.55); padding: 2px 6px; pointer-events: none; }
+.test-badge.off { color: #c77; }
+.test-note { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 51; width: min(560px, 90vw); background: #1c1c1c; border: 1px solid #555; padding: 8px 10px; font: 13px system-ui, sans-serif; }
+.test-note label { display: block; color: #aaa; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.test-note input { width: 100%; box-sizing: border-box; background: #111; color: #eee; border: 1px solid #444; padding: 6px; font: inherit; }
+.test-note.todo { border-color: #b9953a; } .test-note.bug { border-color: #c44; }
+.test-toast { position: fixed; right: 8px; bottom: 26px; z-index: 50; font: 11px system-ui, sans-serif; color: #ddd; background: rgba(0,0,0,.7); padding: 3px 8px; }
+/* editing mode: a small white circle, bottom right (Charlie, Dec 1) */
+.editdot:hover, .editdot:focus-visible { opacity: 1 !important; }
+.editcode.no { border-color: #c44 !important; }
