@@ -65,6 +65,9 @@ window.reel = { bus, visit, eye };
 {
   const dot = document.createElement('button'); dot.className = 'editdot'; dot.setAttribute('aria-label', sim ? 'Leave editing mode' : 'Editing mode');
   const code = document.createElement('input'); code.className = 'editcode'; code.type = 'password'; code.inputMode = 'numeric'; code.placeholder = 'code'; code.hidden = true;
+  // styled here too, so a cached old stylesheet can't turn it into a bar
+  dot.style.cssText = 'all:unset;position:fixed;right:12px;bottom:12px;width:9px;height:9px;border-radius:50%;background:#fff;opacity:.7;cursor:pointer;z-index:50;box-sizing:border-box;';
+  code.style.cssText = 'position:fixed;right:30px;bottom:6px;width:64px;padding:3px 6px;font:13px ui-monospace,monospace;background:#111;color:#eee;border:1px solid #555;z-index:50;';
   document.body.append(code, dot);
   const go = (on) => { const q = new URLSearchParams(location.search); on ? q.set('sim', '') : q.delete('sim'); location.search = q.toString().replace(/sim=(&|$)/, 'sim$1'); };
   dot.onclick = () => { if (sim) return go(false); code.hidden = !code.hidden; code.value = ''; if (!code.hidden) code.focus(); };

@@ -154,7 +154,5 @@ body.wall-only .wall-invalid .tile { height: calc(var(--iw, 72px) * 4 / 3 + 14px
 .test-note.todo { border-color: #b9953a; } .test-note.bug { border-color: #c44; }
 .test-toast { position: fixed; right: 8px; bottom: 26px; z-index: 50; font: 11px system-ui, sans-serif; color: #ddd; background: rgba(0,0,0,.7); padding: 3px 8px; }
 /* editing mode: a small white circle, bottom right (Charlie, Dec 1) */
-.editdot { position: fixed; right: 14px; bottom: 14px; width: 14px; height: 14px; padding: 0; border: 0; border-radius: 50%; background: #fff; opacity: 0.55; cursor: pointer; z-index: 50; }
-.editdot:hover, .editdot:focus-visible { opacity: 1; outline: 1px solid #fff; outline-offset: 3px; }
-.editcode { position: fixed; right: 36px; bottom: 9px; width: 72px; padding: 3px 6px; font: 13px ui-monospace, monospace; background: #111; color: #eee; border: 1px solid #555; z-index: 50; }
-.editcode.no { border-color: #c44; }
+.editdot:hover, .editdot:focus-visible { opacity: 1 !important; }
+.editcode.no { border-color: #c44 !important; }
