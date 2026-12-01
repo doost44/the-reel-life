@@ -32,8 +32,15 @@ export class Screen {
     bus.on('stage', (s) => this.onStage(s));
     bus.on('guess', (g) => this.onGuess(g));
     // the small copy of the wall's face, for the take-home link (miniface.js)
-    bus.on('face.kept', ({ mini = null }) => { this.mini = mini; });
-    bus.on('stage', (s) => { if (s.stage === 'idle') this.mini = null; });
+    bus.on('face.kept', ({ mini = null, still = null }) => { this.mini = mini; if (still) this.keepStill(still); });
+    bus.on('stage', (s) => {
+      if (s.stage === 'wipe' && s.endedBy === 'erase') this.dropStill(); // erased: the phone's copy goes too
+      if (s.stage === 'idle') { this.mini = null; this.still = null; }
+    });
+    // The take-home page from this laptop (tools/serve.py), so a phone on the same Wi-Fi gets
+    // the very face the wall shows (Charlie, Nov 30). Without that server, the public page.
+    this.lanBase = null;
+    fetch('/api/lan').then((r) => (r.ok ? r.json() : null)).then((l) => { if (l?.ip) this.lanBase = `http://${l.ip}:${l.port}${location.pathname.replace(/[^/]*$/, '')}profile.html`; }).catch(() => {});
     bus.on('say', ({ text }) => this.say(text));
   }
 
@@ -112,9 +119,34 @@ export class Screen {
   }
 
   takeaway(s) {
-    const link = profileLink(s, this.profileBase, this.mini);
+    this.lastTake = s;
+    const id = this.still?.id ?? null;
+    const link = this.lanBase ? profileLink(s, this.lanBase, this.mini, id) : profileLink(s, this.profileBase, this.mini);
     const svg = qrSvg(link), box = $('.takeaway .qr', this.root), px = `${Math.max(132, Math.round(qrCells(svg) * QR_PX))}px`;
     box.innerHTML = svg; box.style.width = box.style.height = px; // big enough to scan, whatever the link holds
-    $('.plink', this.root).href = this.previewBase ? profileLink(s, this.previewBase, this.mini) : link;
+    $('.plink', this.root).href = this.lanBase ? link : this.previewBase ? profileLink(s, this.previewBase, this.mini) : link;
+  }
+
+  // The wall's face of the visitor, as a picture on this laptop for their phone (serve.py keeps
+  // it under an unguessable id). A newer one (the proof's) replaces the verdict's.
+  keepStill(dataUrl) {
+    const before = this.still;
+    const job = this.still = { id: null };
+    fetch(dataUrl).then((r) => r.blob())
+      .then((b) => fetch('/api/portrait', { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: b }))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (!res?.id) return;
+        job.id = res.id;
+        if (this.still !== job) return this.dropStill(job); // replaced meanwhile
+        if (before?.id) this.dropStill(before);
+        if (this.last?.stage === 'wipe' && this.lastTake && !this.last.endedBy) this.takeaway(this.lastTake); // the QR now carries it
+      })
+      .catch(() => {});
+  }
+
+  dropStill(job = this.still) {
+    if (job === this.still) this.still = null;
+    if (job?.id) fetch(`/api/portrait/${job.id}/delete`, { method: 'POST' }).catch(() => {});
   }
 }

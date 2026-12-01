@@ -329,7 +329,40 @@ FaceCloud.prototype.keptFace = function keptFace(caste = this.caste, share = thi
   // the stand-ins' rendered look on top (offspring.js RENDERED): waxy skin, lit from the upper left, sheen and rim
   if (look) renderedLook(o, Uint8Array.from({ length: W * H }, (_, p) => (d[p * 4 + 3] > 8 ? 1 : 0)), dst, this.tris, this.verts, W, H);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').putImageData(out, 0, 0);
-  return { url: cv.toDataURL('image/jpeg', 0.88), shape: dst, mini: packFace(dst, { d: o, w: W, h: H }) };
+  // the same face as the wall's dots, drawn large for the visitor's phone (screen.js uploads it)
+  const still = this.phoneStill(templateCloud(dst, { d: o, w: W, h: H }, this.verts, this.sample));
+  return { url: cv.toDataURL('image/jpeg', 0.88), shape: dst, mini: packFace(dst, { d: o, w: W, h: H }), still };
+};
+
+// The kept face as the wall draws it (the same dots from the same picture), 600 x 750 on the
+// wall faces' pale ground, for the take-home page. Returns a PNG data URL.
+FaceCloud.prototype.phoneStill = function phoneStill({ pos, col }, W = 600) {
+  const H = Math.round((W * PIC.H) / PIC.W);
+  if (!this.phone) {
+    const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    r.setClearColor(0xeeeeee);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.sample.count * 3), 3));
+    g.setAttribute('col', new THREE.BufferAttribute(new Float32Array(this.sample.count * 4), 4));
+    g.setAttribute('rand', new THREE.BufferAttribute(this.rand, 4));
+    const m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { px: { value: 1 } },
+      vertexShader: `attribute vec4 col, rand; uniform float px; varying vec4 vCol;
+        void main() { vCol = col; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = px * rand.w; }`,
+      fragmentShader: `varying vec4 vCol;
+        void main() { vec2 d = gl_PointCoord - 0.5; float g = exp(-dot(d, d) * 11.0); if (vCol.a * g < 0.02) discard; gl_FragColor = vec4(vCol.rgb, vCol.a * g * 0.95); }`,
+    });
+    const pts = new THREE.Points(g, m); pts.frustumCulled = false;
+    const scene = new THREE.Scene(); scene.add(pts);
+    this.phone = { r, pts, scene, cam: new THREE.OrthographicCamera(-1, 1, PIC.H / PIC.W, -PIC.H / PIC.W, -10, 10) };
+  }
+  const { r, pts, scene, cam } = this.phone, g = pts.geometry;
+  r.setSize(W, H, false);
+  g.attributes.position.array.set(pos); g.attributes.position.needsUpdate = true;
+  g.attributes.col.array.set(col); g.attributes.col.needsUpdate = true;
+  pts.material.uniforms.px.value = (W / 240) * 3.2 * 0.8; // the wall's fine dots, at this size
+  r.render(scene, cam);
+  return r.domElement.toDataURL('image/png');
 };
 
 // Landmarks that hold still whatever the face does: eye corners, nose bridge and tip, mouth

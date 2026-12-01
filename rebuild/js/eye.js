@@ -36,7 +36,7 @@ export class Eye {
       if (['sorted', 'proof'].includes(s.stage) && this.lastFace) {
         const caste = s.stage === 'proof' ? s.outcome?.to : s.verdict?.caste, share = FACE_BLEND[caste] ?? 1;
         const kept = this.cloud?.ready ? this.cloud.keptFace(caste, share) : null;
-        if (kept) this.bus.emit('face.kept', { url: kept.url, shape: Array.from(kept.shape, (v) => Math.round(v * 10) / 10), mini: kept.mini });
+        if (kept) this.bus.emit('face.kept', { url: kept.url, shape: Array.from(kept.shape, (v) => Math.round(v * 10) / 10), mini: kept.mini, still: kept.still });
         else {
           const url = this.cloud?.ready ? this.cloud.portrait(caste, share) : null;
           this.bus.emit('face.kept', { url: url ?? this.sketch(this.lastFace) });

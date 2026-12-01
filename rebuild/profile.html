@@ -52,8 +52,15 @@ try {
   card.innerHTML = '';
   card.append(el('h1', 'YOUR PROFILE, AS THE MACHINE WROTE IT'));
   const face = el('div', null, `face${p.t === 'Invalid' ? ' invalid' : ''}`);
-  if (you) { const c = document.createElement('canvas'); drawFace(c, you); face.append(c); } // the wall's face of them, from the link
-  else { const img = el('img'); img.alt = `${p.t} template`; img.src = `assets/offspring/templates-cut/${p.t}.png`; face.append(img); }
+  // Their face: the wall's picture of them from the exhibit's laptop (?p=, on its Wi-Fi), else
+  // the small copy packed in the link, else the caste's template.
+  const template = () => { const img = el('img'); img.alt = `${p.t} template`; img.src = `assets/offspring/templates-cut/${p.t}.png`; face.replaceChildren(img); };
+  const packed = () => { if (!you) return template(); const c = document.createElement('canvas'); drawFace(c, you); face.replaceChildren(c); };
+  const still = new URLSearchParams(location.search).get('p');
+  if (still && /^[A-Za-z0-9_-]{8,64}$/.test(still)) {
+    const img = el('img'); img.alt = 'your face, as the wall keeps it';
+    img.onerror = packed; img.src = `data/portraits/${still}.png`; face.append(img);
+  } else packed();
   card.append(face, el('p', p.t.toUpperCase(), 'caste'));
   card.append(el('p', p.c !== p.t ? `Sorted ${p.c}. Moved to ${p.t} after the test.` : CLAIMS[p.t], 'sub'));
   const dl = el('dl');
@@ -67,7 +74,7 @@ try {
   row('Skipped', `${p.k}%`);
   row('Focus', `${p.f}% of likes in your top two categories`);
   card.append(dl);
-  card.append(el('p', (you ? 'The face above is the machine\'s version of you, redrawn from the link: its points and a few of your colours, not a photo. ' : 'The face above is the template the machine gave you, not a photo of you. ') + 'This page was built from the link you scanned. The exhibit deleted your reels, frames and this profile. It kept one thing: the machine\'s version of your face, on its wall, made of coarse, cold dots in your colours. Not a photo. You could erase it by pressing STOP at the end. This page sends nothing anywhere.', 'note'));
+  card.append(el('p', (still || you ? 'The face above is the machine\'s version of you, as its wall keeps it: dots in your colours, not a photo. ' : 'The face above is the template the machine gave you, not a photo of you. ') + 'This page was built from the link you scanned. The exhibit deleted your reels, frames and this profile. It kept one thing: the machine\'s version of your face, on its wall, made of coarse, cold dots in your colours. Not a photo. You could erase it by pressing STOP at the end. This page sends nothing anywhere.', 'note'));
 } catch (e) { /* the default card stays */ }
 </script>
 </body>

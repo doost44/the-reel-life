@@ -13,8 +13,9 @@ export function profilePayload(snapshot) {
 }
 
 // mini (optional): the visitor's face, packed small (miniface.js), after a '.'
-export function profileLink(snapshot, base, mini = null) {
-  return `${base}#${b64url(JSON.stringify(profilePayload(snapshot)))}${mini ? `.${mini}` : ''}`;
+// still (optional): the id of the wall's picture of them, kept on the exhibit's laptop (?p=)
+export function profileLink(snapshot, base, mini = null, still = null) {
+  return `${base}${still ? `?p=${still}` : ''}#${b64url(JSON.stringify(profilePayload(snapshot)))}${mini ? `.${mini}` : ''}`;
 }
 
 // Level L: the code is shown on a screen, not printed, so it needs little repair, and the

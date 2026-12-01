@@ -13,6 +13,8 @@ import datetime
 import http.server
 import json
 import re
+import secrets
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +22,8 @@ from pathlib import Path
 REBUILD = Path(__file__).resolve().parents[1]
 ROOT = REBUILD.parent                       # the repo: pages are under /rebuild/
 DATA = REBUILD / "data" / "tests"
+PORTRAITS = REBUILD / "data" / "portraits"   # the wall's faces, for visitors' phones (Charlie, Nov 30)
+PORTRAIT = re.compile(r"^[A-Za-z0-9_-]{16,64}$")
 SESSION = re.compile(r"^\d{4}-\d\d-\d\d_\d{4}(-\d{1,3})?$")
 SHOT = re.compile(r"^[A-Za-z0-9_-]{1,80}\.png$")
 MAX_BODY = 20 * 1024 * 1024
@@ -141,9 +145,39 @@ def write_report(d):
     (d / "report.md").write_text("\n".join(out), encoding="utf-8")
 
 
+def lan_ip():
+    """This laptop's address on its local network (no traffic is sent)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT), **k)
+
+    def is_local(self):
+        return self.client_address[0] in ("127.0.0.1", "::1")
+
+    # Phones on the Wi-Fi get the pages and a visitor's own portrait (by its unguessable id);
+    # the test recordings and the rest of rebuild/data/ stay on this laptop.
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path == "/api/lan":
+            return self.reply(200, {"ip": lan_ip(), "port": self.server.server_address[1]})
+        if not self.is_local() and path.startswith("/rebuild/data/") and not re.fullmatch(r"/rebuild/data/portraits/[A-Za-z0-9_-]{16,64}\.png", path):
+            return self.reply(404, {"error": "not found"})
+        return super().do_GET()
+
+    def do_HEAD(self):
+        if not self.is_local() and self.path.split("?")[0].startswith("/rebuild/data/"):
+            return self.reply(404, {"error": "not found"})
+        return super().do_HEAD()
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store, must-revalidate")
@@ -159,12 +193,24 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def do_POST(self):
         parts = self.path.split("?")[0].strip("/").split("/")
-        if parts[:2] != ["api", "test"]:
-            return self.reply(404, {"error": "not found"})
+        if not self.is_local():  # only the exhibit's own browser writes
+            return self.reply(403, {"error": "local only"})
         size = int(self.headers.get("Content-Length") or 0)
         if size > MAX_BODY:
             return self.reply(413, {"error": "too big"})
         body = self.rfile.read(size) if size else b""
+        if parts == ["api", "portrait"]:  # a kept face, for the visitor's phone
+            if body[:8] != b"\x89PNG\r\n\x1a\n":
+                return self.reply(400, {"error": "not a PNG"})
+            PORTRAITS.mkdir(parents=True, exist_ok=True)
+            pid = secrets.token_urlsafe(18)
+            (PORTRAITS / f"{pid}.png").write_bytes(body)
+            return self.reply(200, {"id": pid})
+        if len(parts) == 4 and parts[:2] == ["api", "portrait"] and parts[3] == "delete" and PORTRAIT.match(parts[2]):
+            (PORTRAITS / f"{parts[2]}.png").unlink(missing_ok=True)  # erased with STOP
+            return self.reply(200, {"ok": "deleted"})
+        if parts[:2] != ["api", "test"]:
+            return self.reply(404, {"error": "not found"})
         if parts[2:] == ["start"]:
             return self.reply(200, {"session": new_session()})
         if len(parts) < 4:
@@ -201,4 +247,5 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     print(f"Serving {ROOT} on http://localhost:{port}/  (test data: {DATA})")
     print(f"  exhibit: http://localhost:{port}/rebuild/exhibit.html   wall: http://localhost:{port}/rebuild/wall.html   add ?test to record")
-    http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    print(f"  phones on this Wi-Fi reach it at http://{lan_ip()}:{port}/ (the take-home QR points there)")
+    http.server.ThreadingHTTPServer(("0.0.0.0", port), Handler).serve_forever()
