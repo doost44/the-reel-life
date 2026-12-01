@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sampleMesh, liveFrame, pointRand, featureShift, keptShape, EYE_D, EYE_Y } from '../js/points.js';
+import { sampleMesh, liveFrame, pointRand, featureShift, frontalShift, turnShift, keptShape, FEATURES, EYE_D, EYE_Y } from '../js/points.js';
 import { N } from '../js/offspring.js';
 
 // A flat stand-in face: points on a grid, eye corners placed by hand.
@@ -39,36 +39,66 @@ test('the sample is the same every time, and every point sits inside a triangle'
   assert.ok(r.every((v) => Number.isFinite(v)));
 });
 
-test('the feature shift moves a face onto the other face\'s shape, but keeps its place and turn', () => {
-  const T = new Float32Array(N * 3);
-  for (let i = 0; i < N * 3; i++) T[i] = Math.sin(i * 12.9898) * 0.5;
-  // the same face, moved and turned 20 degrees: nothing to shift
-  const a = (20 * Math.PI) / 180, L = new Float32Array(N * 3);
+// A stand-in face: a seeded scatter (only the features' own points matter to the shift).
+const rnd = (seed) => () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+function face(seed = 7) {
+  const r = rnd(seed), P = Float32Array.from({ length: N * 3 }, () => (r() - 0.5) * 0.1);
+  for (const j of FEATURES.leftEye) P[j * 3] -= 0.28;   // eyes where eyes are
+  for (const j of FEATURES.rightEye) P[j * 3] += 0.28;
+  return P;
+}
+const centre = (P, idx) => [0, 1, 2].map((k) => idx.reduce((s, j) => s + P[j * 3 + k], 0) / idx.length);
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+// the visitor: the caste face with eyes set wider and the mouth widened, so the shift is known
+function visitor(T) {
+  const M = T.slice();
+  for (const j of FEATURES.leftEye) M[j * 3] -= 0.05;
+  for (const j of FEATURES.rightEye) M[j * 3] += 0.05;
+  const m = centre(T, FEATURES.mouth);
+  for (const j of FEATURES.mouth) M[j * 3] = m[0] + (T[j * 3] - m[0]) * 1.2;
+  return M;
+}
+
+test('the same face, moved and turned, has nothing to shift', () => {
+  const T = face(), a = (20 * Math.PI) / 180, L = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
     const [x, y, z] = [T[i * 3], T[i * 3 + 1], T[i * 3 + 2]];
     L.set([x * Math.cos(a) + z * Math.sin(a) + 0.3, y - 0.1, -x * Math.sin(a) + z * Math.cos(a)], i * 3);
   }
   assert.ok(featureShift(L, T).every((v) => Math.abs(v) < 1e-3));
-  // a different face: after the full shift, its points keep the other face's distances
-  const M = new Float32Array(N * 3);
-  for (let i = 0; i < N * 3; i++) M[i] = Math.cos(i * 4.1) * 0.4;
-  const s = featureShift(M, T), out = M.map((v, i) => v + s[i]);
-  const d = (P, i, j) => Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]);
-  for (const [i, j] of [[1, 2], [33, 263], [10, 152]]) assert.ok(Math.abs(d(out, i, j) - d(T, i, j)) < 1e-3);
 });
 
-test('the kept face is straight on, and takes the caste face at share 1', () => {
-  const r = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
-  const marks = Float32Array.from({ length: N * 3 }, () => r() - 0.5);
-  // the same face, turned 25 degrees and moved: share 0 gives it back straight on, in place
-  const a = (25 * Math.PI) / 180, world = new Float32Array(N * 3);
+test('the full shift gives the features the other face\'s measurements, each keeping its own shape', () => {
+  const T = face(), M = visitor(T), s = featureShift(M, T), out = M.map((v, i) => v + s[i]);
+  const eyes = (P) => dist(centre(P, FEATURES.leftEye), centre(P, FEATURES.rightEye));
+  assert.ok(Math.abs(eyes(M) - eyes(T)) > 0.02);           // different before
+  assert.ok(Math.abs(eyes(out) - eyes(T)) < 0.01, `eyes ${eyes(out)} vs ${eyes(T)}`);
+  const width = (P) => { const c = centre(P, FEATURES.mouth); return Math.sqrt(FEATURES.mouth.reduce((a, j) => a + (P[j * 3] - c[0]) ** 2, 0) / FEATURES.mouth.length); };
+  assert.ok(Math.abs(width(out) - width(T)) < 0.01, `mouth ${width(out)} vs ${width(T)}`);
+  // a feature moves as a whole: its points keep their arrangement (here, the eye only slides)
+  const e = FEATURES.leftEye, before = e.map((j) => M[j * 3 + 1] - M[e[0] * 3 + 1]), after = e.map((j) => out[j * 3 + 1] - out[e[0] * 3 + 1]);
+  before.forEach((v, k) => assert.ok(Math.abs(v - after[k]) < 0.01));
+});
+
+test('a shift measured once rides on the live face: a smile still moves', () => {
+  const T = face(), M = visitor(T), { D } = frontalShift(M, T);
+  const smile = M.slice(); smile[61 * 3] -= 0.04; smile[291 * 3] += 0.04; smile[61 * 3 + 1] += 0.02; smile[291 * 3 + 1] += 0.02;
+  const a = M.map((v, i) => v + turnShift(M, T, D)[i]), b = smile.map((v, i) => v + turnShift(smile, T, D)[i]);
+  // the corners move by the smile, on top of the same shift
+  assert.ok(Math.abs((b[61 * 3] - a[61 * 3]) - -0.04) < 0.005);
+  assert.ok(Math.abs((b[291 * 3 + 1] - a[291 * 3 + 1]) - 0.02) < 0.005);
+});
+
+test('the kept face is straight on and in place at share 0, and shifted at share 1', () => {
+  const marks = face(9), a = (25 * Math.PI) / 180, world = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
     const [x, y, z] = [marks[i * 3], marks[i * 3 + 1], marks[i * 3 + 2]];
     world.set([Math.cos(a) * x + Math.sin(a) * z + 0.3, y - 0.1, -Math.sin(a) * x + Math.cos(a) * z], i * 3);
   }
-  for (const share of [0, 1]) {
-    const k = keptShape(world, marks, share);
-    let err = 0; for (let i = 0; i < N * 3; i++) err = Math.max(err, Math.abs(k[i] - marks[i]));
-    assert.ok(err < 1e-4, `share ${share}: ${err}`);
-  }
+  const k = keptShape(world, marks, 0);
+  let err = 0; for (let i = 0; i < N * 3; i++) err = Math.max(err, Math.abs(k[i] - marks[i]));
+  assert.ok(err < 1e-4, `share 0: ${err}`);
+  const M = visitor(marks), eyes = (P) => dist(centre(P, FEATURES.leftEye), centre(P, FEATURES.rightEye));
+  assert.ok(Math.abs(eyes(keptShape(M, marks, 1)) - eyes(marks)) < 0.01);
+  assert.ok(Math.abs(eyes(keptShape(M, marks, 0)) - eyes(M)) < 1e-4);
 });

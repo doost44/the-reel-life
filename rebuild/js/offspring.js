@@ -517,3 +517,27 @@ function printed({ parents, weights, child, tris, mirror, ownSide, look, shade, 
   ctx.putImageData(im, 0, 0);
   return { canvas: out, shape: child };
 }
+
+// The rendered look on a finished colour picture (Charlie, Nov 30: the visitor's wall face,
+// "that plastic look"): the same steps and values printed() gives the stand-ins, after the
+// colour is set. Waxy edge-keeping smoothing, a relight from the key light over the
+// picture's own flat light (scaled so the face keeps its own lightness), then the sheen
+// and the cool rim. rgba: the picture (RGBA bytes, changed in place where cover is set);
+// cover: 1 where the face is; shape: 468 x 2 pixels; verts: the canonical face.
+export function renderedLook(rgba, cover, shape, tris, verts, W, H, look = RENDERED) {
+  const ch = [0, 1, 2].map((c) => Float32Array.from({ length: W * H }, (_, p) => rgba[p * 4 + c]));
+  const smooth = look.wax ? ch.map((v) => waxy(v, W, H, look.wax)) : ch;
+  const lit = pointMap(lighting(verts, tris), shape, tris, W, H), sh = gloss(verts, tris);
+  const spec = look.spec ? pointMap(sh.spec, shape, tris, W, H) : null, rim = look.rim ? pointMap(sh.rim, shape, tris, W, H) : null;
+  const s = (p) => 1 - look.light + look.light * 1.35 * lit[p];
+  let m = 0, n = 0; for (let p = 0; p < W * H; p++) if (cover[p]) { m += s(p); n++; }
+  const keep = n ? n / m : 1; // the relight moves light around the face, not its overall lightness
+  for (let p = 0; p < W * H; p++) {
+    if (!cover[p]) continue;
+    let col = smooth.map((v) => v[p] * s(p) * keep);
+    if (spec) { const k = Math.max(0, spec[p] - 0.25) / 0.75; col = col.map((x, c) => x + (255 - x) * k * k * look.spec * [0.96, 0.99, 1][c]); }
+    if (rim) col = col.map((x, c) => x + (255 - x) * rim[p] * rim[p] * look.rim * [0.82, 0.92, 1][c]);
+    for (let c = 0; c < 3; c++) rgba[p * 4 + c] = Math.max(0, Math.min(255, Math.round(col[c])));
+  }
+  return rgba;
+}

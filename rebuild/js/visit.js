@@ -115,6 +115,11 @@ export class Visit {
   }
 
   onStop() {
+    // In the wipe, a visitor the wall is keeping can still say no: STOP erases their face.
+    if (this.stage === 'wipe' && !this.endedBy && this.outcome) {
+      this.endedBy = 'erase';
+      return this.bus.emit('stage', this.snapshot());
+    }
     if (['idle', 'wipe', 'reset'].includes(this.stage)) return;
     this.endedBy = 'stop';
     this.to('wipe');

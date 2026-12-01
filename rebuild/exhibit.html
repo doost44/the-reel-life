@@ -51,11 +51,20 @@ if (sim) {
   panel.hidden = false; wallview.hidden = false;
   new Wall(wallview, bus);   // the wall, inline beside the mirror, for testing on one screen
   mountSim(panel, bus, visit, { screen, eye, setSpeed: (v) => { speed = v; } });
+  // the webcam starts by itself here too (Charlie, Nov 30: after a reload the mirror stayed
+  // empty until "Use webcam" was pressed); ?nocam keeps it off
+  if (!params.has('nocam')) eye.start();
 } else {
   if (!params.has('nocam')) eye.start();
   addEventListener('keydown', (e) => { if (e.key === 'l' || e.key === 'L') bus.emit('reel.liked', {}); });
 }
 window.reel = { bus, visit, eye };
+
+// ?test records the walkthrough into rebuild/data/tests/ (needs py rebuild/tools/serve.py)
+if (params.has('test')) {
+  const { startExhibitTest } = await import('./js/testmode.js');
+  startExhibitTest({ bus, visit, mirror: () => (eye.cloud?.ready ? eye.cloud.canvas : null) });
+}
 </script>
 </body>
 </html>

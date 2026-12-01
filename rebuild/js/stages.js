@@ -13,8 +13,10 @@ export const STAGES = {
   task:     { say: '{test}', limit: 30 },
   proof:    { say: '{proof}', hold: 6 },
   // The wipe (the take-home QR shows here)
-  wipe:     { say: 'Deleting your data. Take your profile. The wall keeps you as I saw you.', hold: 12,
-              stop: 'Stopped. Deleting everything. Nothing kept.', left: 'Leave. You were nearly sorted. Nothing kept.' },
+  // The wall keeps the visitor unless they press STOP here (Charlie, Nov 30).
+  wipe:     { say: 'Deleting your data. Take your profile. The wall keeps you as I saw you. Press STOP to erase your face.', hold: 12,
+              stop: 'Stopped. Deleting everything. Nothing kept.', left: 'Leave. You were nearly sorted. Nothing kept.',
+              erase: 'Erased. Your face is gone from the wall. Nothing kept.' },
   reset:    { say: '', hold: 3 },
 };
 

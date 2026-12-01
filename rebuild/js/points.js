@@ -9,7 +9,7 @@
 // The shared frame ("world"): x right, y up, z towards the viewer; the eyes' centre at
 // (0, EYE_Y) and the eyes EYE_D apart, the same as the generated faces' pictures
 // (offspring.js align(): eyes 0.28 of the width apart, at 0.42 of the height).
-import { seeded, N, bestRotation, centred } from './offspring.js';
+import { seeded, N, bestRotation, centred, OVAL } from './offspring.js';
 
 
 export const PIC = { W: 600, H: 750 };                 // the template pictures (assets/offspring/templates-cut)
@@ -103,32 +103,107 @@ export function templateMarks(shape, verts, W = PIC.W, H = PIC.H) {
   return out;
 }
 
-// How far each of the visitor's points must move for their face to take the other
-// face's measurements (eye spacing, nose length, jaw, mouth...), worked out with the
-// head's own turn taken off and put back, so the head stays where it is and keeps
-// its pose: only the features shift. Adding all of it gives the other face's shape.
-export function featureShift(world, marks) {
-  const L = centred(world), T = centred(marks), R = bestRotation(L, T); // R turns the head to face the camera
-  const out = new Float32Array(N * 3);
+// The features the machine re-measures (MediaPipe face mesh points): each moves and
+// resizes as a whole, so it keeps the visitor's own shape and only takes the other
+// face's measurements (Charlie, Nov 30: "feature shifting, not an overlay").
+export const FEATURES = {
+  leftEye: [33, 7, 163, 144, 145, 153, 154, 155, 133, 173, 157, 158, 159, 160, 161, 246],
+  rightEye: [263, 249, 390, 373, 374, 380, 381, 382, 362, 398, 384, 385, 386, 387, 388, 466],
+  leftBrow: [70, 63, 105, 66, 107, 55, 65, 52, 53, 46],
+  rightBrow: [300, 293, 334, 296, 336, 285, 295, 282, 283, 276],
+  nose: [1, 2, 4, 5, 6, 19, 45, 48, 64, 94, 97, 98, 102, 115, 125, 141, 168, 195, 197, 220, 275, 278, 294, 326, 327, 331, 344, 354, 370, 440, 457, 460],
+  mouth: [61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 185, 40, 39, 37, 0, 267, 269, 270, 409, 78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 191, 80, 81, 82, 13, 312, 311, 310, 415],
+  outline: OVAL,                   // the jaw, chin and face width
+};
+const REGIONS = Object.values(FEATURES);
+const REACH = 0.09;                // how far a feature's move carries into the skin around it (eyes are 0.56 apart)
+const SPREAD = [0.6, 1.6];         // a feature grows or shrinks at most this much
+
+// How much each point belongs to each feature: 1 on the feature, fading with distance.
+// Worked out once per face shape (the falloff barely changes from face to face).
+const weightCache = new WeakMap();
+export function featureWeights(shape) {
+  if (weightCache.has(shape)) return weightCache.get(shape);
+  const K = REGIONS.length, w = new Float32Array(N * K);
+  const home = new Int16Array(N).fill(-1); // a feature's own points move with it alone
+  REGIONS.forEach((idx, k) => idx.forEach((j) => { if (home[j] < 0) home[j] = k; }));
   for (let i = 0; i < N; i++) {
-    const [x, y, z] = [T[i * 3], T[i * 3 + 1], T[i * 3 + 2]];
-    for (let r = 0; r < 3; r++) out[i * 3 + r] = R[0][r] * x + R[1][r] * y + R[2][r] * z - L[i * 3 + r]; // R^T T - L
+    if (home[i] >= 0) { w[i * K + home[i]] = 1; continue; }
+    let sum = 0;
+    REGIONS.forEach((idx, k) => {
+      let d2 = Infinity;
+      for (const j of idx) { const dx = shape[i * 3] - shape[j * 3], dy = shape[i * 3 + 1] - shape[j * 3 + 1]; d2 = Math.min(d2, dx * dx + dy * dy); }
+      const v = Math.exp(-d2 / (2 * REACH * REACH));
+      w[i * K + k] = v; sum += v;
+    });
+    if (sum > 1) for (let k = 0; k < K; k++) w[i * K + k] /= sum;
   }
+  weightCache.set(shape, w);
+  return w;
+}
+
+// Per feature: where it sits and how big it is (x and y spread), on a straight-on face.
+function measure(P, idx) {
+  const c = [0, 0, 0];
+  for (const j of idx) for (let r = 0; r < 3; r++) c[r] += P[j * 3 + r] / idx.length;
+  const s = [0, 0];
+  for (const j of idx) for (let r = 0; r < 2; r++) s[r] += (P[j * 3 + r] - c[r]) ** 2 / idx.length;
+  return { c, s: s.map(Math.sqrt) };
+}
+
+// The visitor's face turned straight on (R: the turn that brings it to the other face), and
+// how far each of its points moves, straight on, for its features to take the other face's
+// measurements: eye spacing and size, brow height, nose length and width, mouth width and
+// place, jaw width and chin. Everything between the features follows smoothly.
+export function frontalShift(world, marks) {
+  const L = centred(world), T = centred(marks), R = bestRotation(L, T); // R turns the head to face the camera
+  const F = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) for (let r = 0; r < 3; r++) F[i * 3 + r] = R[r][0] * L[i * 3] + R[r][1] * L[i * 3 + 1] + R[r][2] * L[i * 3 + 2];
+  const W = featureWeights(marks), K = REGIONS.length;
+  const moves = REGIONS.map((idx) => {
+    const a = measure(F, idx), b = measure(T, idx);
+    const k = [0, 1].map((r) => Math.min(SPREAD[1], Math.max(SPREAD[0], a.s[r] > 1e-6 ? b.s[r] / a.s[r] : 1)));
+    return { a: a.c, b: b.c, k: [k[0], k[1], 1] };
+  });
+  const D = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k < K; k++) {
+      const w = W[i * K + k]; if (w < 1e-4) continue;
+      const m = moves[k];
+      for (let r = 0; r < 3; r++) { const p = F[i * 3 + r]; D[i * 3 + r] += w * (m.b[r] + (p - m.a[r]) * m.k[r] - p); }
+    }
+  }
+  return { F, D, R };
+}
+
+// The most of the measured difference the face ever takes (Charlie, Nov 30): at the highest
+// share the features go this far towards the caste face's, so the visitor stays recognisable.
+export const SHIFT_CAP = 0.4;
+
+// A fixed straight-on shift (frontalShift's D, measured once from the settled face) turned to
+// the head's pose in this frame, so it rides on the live points: smiles and blinks still move.
+export function turnShift(world, marks, D) {
+  const R = bestRotation(centred(world), centred(marks)), out = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) for (let r = 0; r < 3; r++) out[i * 3 + r] = R[0][r] * D[i * 3] + R[1][r] * D[i * 3 + 1] + R[2][r] * D[i * 3 + 2]; // R^T D
   return out;
 }
 
-// The face the wall keeps (Charlie, Nov 28-29): the visitor's own shape, turned straight
-// on and shifted by their caste's share towards the caste face, in the template's frame.
-// No camera colour goes with it; it is drawn in the caste face's skin.
+// How far each of the visitor's points must move, in the live picture's frame (the head's
+// own turn put back), for their features to take the other face's measurements. The
+// visitor stays recognisable: their skin, expression and the shape of each feature are
+// theirs; only spacing, size and place change.
+export function featureShift(world, marks) {
+  const { D, R } = frontalShift(world, marks), out = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) for (let r = 0; r < 3; r++) out[i * 3 + r] = R[0][r] * D[i * 3] + R[1][r] * D[i * 3 + 1] + R[2][r] * D[i * 3 + 2]; // R^T D
+  return out;
+}
+
+// The face the wall keeps (Charlie, Nov 28-30): the visitor's own face turned straight on,
+// in the template's frame, with its features shifted by their caste's share.
 export function keptShape(world, marks, share) {
-  const L = centred(world), T = centred(marks), R = bestRotation(L, T); // R turns the head to face the camera
+  const { F, D } = frontalShift(world, marks);
   const c = [0, 1, 2].map((k) => { let s = 0; for (let i = 0; i < N; i++) s += marks[i * 3 + k]; return s / N; });
   const out = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) {
-    for (let r = 0; r < 3; r++) {
-      const front = R[r][0] * L[i * 3] + R[r][1] * L[i * 3 + 1] + R[r][2] * L[i * 3 + 2];
-      out[i * 3 + r] = c[r] + front + (T[i * 3 + r] - front) * share;
-    }
-  }
+  for (let i = 0; i < N; i++) for (let r = 0; r < 3; r++) out[i * 3 + r] = c[r] + F[i * 3 + r] + D[i * 3 + r] * share;
   return out;
 }

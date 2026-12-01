@@ -12,13 +12,19 @@ export function profilePayload(snapshot) {
   };
 }
 
-export function profileLink(snapshot, base) {
-  return `${base}#${b64url(JSON.stringify(profilePayload(snapshot)))}`;
+// mini (optional): the visitor's face, packed small (miniface.js), after a '.'
+export function profileLink(snapshot, base, mini = null) {
+  return `${base}#${b64url(JSON.stringify(profilePayload(snapshot)))}${mini ? `.${mini}` : ''}`;
 }
 
+// Level L: the code is shown on a screen, not printed, so it needs little repair, and the
+// face in the link (miniface.js) keeps it to version 19 or so. A 4-module white border
+// (scanners need it). QR_PX: screen pixels per module, so the box grows with the code.
+export const QR_PX = 4; // tested: reads blurred, tilted and at 0.6x (OpenCV WeChat), better than the old 132 px code
 export function qrSvg(text) {
-  const q = qrcode(0, 'M');
+  const q = qrcode(0, 'L');
   q.addData(text);
   q.make();
-  return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  return q.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
 }
+export const qrCells = (svg) => Number(/viewBox="0 0 (\d+)/.exec(svg)?.[1] ?? 0) / 4; // modules, border included

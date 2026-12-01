@@ -5,17 +5,26 @@
 // FACE_BLEND), Charlie, Nov 29: the eyes, nose, mouth and jaw take the other face's
 // measurements while the head keeps its own place and turn, and the skin stays theirs
 // (each point carries its own pixel as it moves). Points move unevenly, a little ahead
-// or behind, so the change shows as small shifts in the grain, not a swap. Only past
-// half does the caste face's tone start to seep into the skin.
+// or behind, so the change shows as small shifts in the grain, not a swap.
+// Nov 30 (Charlie): feature shifting, not an overlay. The shift is measured once from the
+// visitor's settled face (points.js frontalShift: each feature keeps its shape and takes
+// the caste face's spacing and size), capped (SHIFT_CAP), and added to the live points
+// every frame, so smiles, blinks and the jaw still move. No caste colour is mixed in.
 //
 // Nothing is kept: the cloud reads the live picture each frame and holds no copy of it.
 import * as THREE from './vendor/three/three.module.js';
 import { CONFIG } from './config.js';
-import { trianglesFromObj, verticesFromObj } from './offspring.js';
+import { trianglesFromObj, verticesFromObj, warp, OVAL, renderedLook } from './offspring.js';
+import { packFace, PIC_W, PIC_H } from './miniface.js';
 import { N } from './offspring.js';
-import { sampleMesh, templateCloud, templateMarks, featureShift, keptShape, pointRand, liveFrame, PIC } from './points.js';
+import { sampleMesh, templateCloud, templateMarks, frontalShift, turnShift, keptShape, pointRand, liveFrame, PIC, SHIFT_CAP } from './points.js';
 
 const COUNT = Number(new URLSearchParams(location.search).get('points')) || 110000; // ?points= for slow machines
+// The wall's picture of the visitor (Charlie chose, Nov 30): their own colour, in coarse,
+// cold-graded dots, never a photo. ?wallskin=caste goes back to their face shape in the
+// caste face's skin, with no camera colour at all.
+const WALL_SKIN = new URLSearchParams(location.search).get('wallskin') === 'caste' ? 'caste' : 'own';
+const ANCHOR_FRAMES = 12; // frames averaged for the settled face the shift is measured from
 const FACES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Invalid']; // the template faces
 
 const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -47,7 +56,13 @@ export class FaceCloud {
     const sample = sampleMesh(tris, FACES.map((c) => shapes[c]), COUNT);
     this.templates = Object.fromEntries(FACES.map((c, i) => [c, templateCloud(shapes[c], pics[i], verts, sample)]));
     this.marks = Object.fromEntries(FACES.map((c) => [c, templateMarks(shapes[c], verts)]));
-    this.sample = sample; this.rand = pointRand(sample, shapes.Invalid);
+    this.sample = sample; this.rand = pointRand(sample, shapes.Invalid); this.tris = tris; this.verts = verts;
+    this.palette = skinPalette(Object.values(this.templates).map((x) => x.col));
+    // the wall faces' average shape: a kept visitor is fitted to it, so they sit like the rest
+    try {
+      const wall = Object.values(await (await fetch(new URL(`${CONFIG.faces}/wall/shapes.json`, location.href))).json());
+      this.wallMean = Float32Array.from({ length: N * 2 }, (_, k) => wall.reduce((s, sh) => s + sh[k], 0) / wall.length);
+    } catch { this.wallMean = null; }
     this.build(sample, this.rand);
     this.ready = true;
   }
@@ -64,18 +79,16 @@ export class FaceCloud {
     this.lm = new THREE.DataTexture(new Float32Array(N * 3 * 4), N, 3, THREE.RGBAFormat, THREE.FloatType);
     this.cam = new THREE.VideoTexture(this.video);
     const g = this.geo = new THREE.BufferGeometry();
-    const T = this.templates.Invalid;
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3)); // set in the shader
     g.setAttribute('idx', new THREE.BufferAttribute(sample.idx, 3));
     g.setAttribute('bary', new THREE.BufferAttribute(sample.bary, 3));
-    g.setAttribute('colT', new THREE.BufferAttribute(T.col.slice(), 4));
     g.setAttribute('rand', new THREE.BufferAttribute(rand, 4));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
     this.mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false,
       uniforms: { lm: { value: this.lm }, cam: { value: this.cam }, share: { value: 0 }, stir: { value: 0 }, px: { value: 1 }, seen: { value: 0 } },
       vertexShader: `
-        attribute vec3 idx, bary; attribute vec4 colT, rand;
+        attribute vec3 idx, bary; attribute vec4 rand;
         uniform sampler2D lm, cam; uniform float share, stir, px, seen;
         varying vec4 vCol;
         float h(float n) { return fract(sin(n) * 43758.5453); }
@@ -91,8 +104,7 @@ export class FaceCloud {
           vec3 shift = S(idx.x) * bary.x + S(idx.y) * bary.y + S(idx.z) * bary.z;
           float mine = clamp(share * (1.0 + (rand.x - 0.5) * 0.5), 0.0, 1.0);
           vec3 pos = live + shift * mine;
-          // the skin stays yours; past half, the caste face's tone seeps in
-          vec4 c = mix(own, vec4(colT.rgb, own.a), 0.45 * smoothstep(0.5, 1.0, share) * step(rand.x, share));
+          vec4 c = own; // the skin stays yours, always
           // while the share moves, the points tremble, the edges most
           float fly = stir * (0.15 + 0.5 * h(rand.y * 3.0));
           float a = rand.y * 6.2832, e = rand.z;
@@ -132,8 +144,8 @@ export class FaceCloud {
   update(face) {
     if (!this.ready || !face) return;
     const { world, uv, yaw, pitch } = liveFrame(face.points, this.video.videoWidth, this.video.videoHeight);
-    this.world = world;
-    const shift = this.caste ? featureShift(world, this.marks[this.caste]) : null, d = this.lm.image.data;
+    this.world = world; this.uv = uv;
+    const shift = this.caste ? this.shiftFor(world) : null, d = this.lm.image.data;
     for (let i = 0; i < N; i++) {
       d.set([world[i * 3], world[i * 3 + 1], world[i * 3 + 2], 1], i * 4);
       d.set([uv[i * 2], uv[i * 2 + 1], 0, 1], (N + i) * 4);
@@ -148,9 +160,7 @@ export class FaceCloud {
   morph(caste, share) {
     this.target = caste ? share : 0;
     if (!caste || caste === this.caste || !this.ready) { if (caste) this.caste = caste; return; }
-    this.caste = caste;
-    this.geo.attributes.colT.array.set(this.templates[caste].col);
-    this.geo.attributes.colT.needsUpdate = true;
+    this.caste = caste; this.anchor = null; // a new caste: measure the settled face again
     this.stir = Math.max(this.stir, 0.4); // a new face to move towards: the points stir
   }
 
@@ -167,16 +177,34 @@ export class FaceCloud {
     this.renderer.render(this.scene, this.camera);
   }
 
-  reset() { this.share = this.target = 0; this.stir = 0; this.caste = null; this.world = null; this.mat && (this.mat.uniforms.seen.value = 0); }
+  reset() { this.share = this.target = 0; this.stir = 0; this.caste = null; this.world = null; this.uv = null; this.anchor = null; this.mat && (this.mat.uniforms.seen.value = 0); }
 
-  // The machine's version of the visitor, for the wall (Charlie, Nov 28-29): their own face
-  // shape, straight on and shifted by the caste's share, drawn as points in the caste face's
-  // skin. No camera colour is used, so no photo of them leaves the mirror. Returns a PNG
-  // data URL the size of a wall face's picture, on the same pale ground, or null.
+  // The shift for this frame. Its size and direction are measured from the visitor's settled
+  // face (the straight-on shift averaged over the first ANCHOR_FRAMES frames after the verdict,
+  // then held), capped at SHIFT_CAP, and turned to the head's pose now. Measured once, not
+  // every frame, so a smile isn't measured away: the live points keep the expression.
+  shiftFor(world) {
+    const marks = this.marks[this.caste];
+    if (!this.anchor || this.anchor.caste !== this.caste) this.anchor = { caste: this.caste, n: 0, D: new Float32Array(N * 3) };
+    const a = this.anchor;
+    if (a.n < ANCHOR_FRAMES) {
+      const { D } = frontalShift(world, marks);
+      a.n++;
+      for (let i = 0; i < N * 3; i++) a.D[i] += (D[i] * SHIFT_CAP - a.D[i]) / a.n; // running mean
+    }
+    return turnShift(world, marks, a.D);
+  }
+
+  // The machine's version of the visitor, for the wall (Charlie, Nov 28-30): their own face
+  // shape, straight on, its features shifted as in the mirror (the caste's share, capped),
+  // drawn as points in the wall faces' framing: in their own colour, coarse and cold graded,
+  // never a photo (with ?wallskin=caste, or no camera picture, in the caste face's skin).
+  // Returns a PNG data URL, on the same pale ground, or null.
   portrait(caste = this.caste, share = this.target, W = 240) {
     if (!this.ready || !this.world || !this.marks[caste]) return null;
     const H = Math.round((W * PIC.H) / PIC.W), { count, idx, bary } = this.sample;
-    const shape = keptShape(this.world, this.marks[caste], share), col = this.templates[caste].col;
+    const shape = keptShape(this.world, this.marks[caste], share * SHIFT_CAP);
+    const own = WALL_SKIN === 'own' && this.uv ? this.ownSkin() : null, col = own ?? this.templates[caste].col;
     const pos = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) for (let r = 0; r < 3; r++) {
       let v = 0; for (let j = 0; j < 3; j++) v += shape[idx[i * 3 + j] * 3 + r] * bary[i * 3 + j];
@@ -205,8 +233,122 @@ export class FaceCloud {
     const g = this.stillPts.geometry;
     g.attributes.position.array.set(pos); g.attributes.position.needsUpdate = true;
     g.attributes.col.array.set(col); g.attributes.col.needsUpdate = true;
-    this.stillPts.material.uniforms.px.value = (W / 240) * 3.2;
+    this.stillPts.material.uniforms.px.value = (W / 240) * 3.2 * (own ? Math.sqrt(OWN_EVERY) : 1);
     this.still.render(this.stillScene, this.stillCam);
     return this.still.domElement.toDataURL('image/png');
   }
+
+  // The wall's own-colour skin: each point's colour from the camera picture now, on one point in OWN_EVERY
+  // (the rest left out), desaturated and cooled like the generated faces' cold look.
+  ownSkin() {
+    const v = this.video, w = v.videoWidth, h = v.videoHeight;
+    if (!w || !h) return null;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(v, 0, 0);
+    const px = g.getImageData(0, 0, w, h).data, { count, idx, bary } = this.sample, uv = this.uv;
+    const col = new Float32Array(count * 4);
+    for (let i = 0; i < count; i += OWN_EVERY) {
+      let x = 0, y = 0;
+      for (let j = 0; j < 3; j++) { const k = idx[i * 3 + j], b = bary[i * 3 + j]; x += uv[k * 2] * b; y += uv[k * 2 + 1] * b; }
+      const q = (Math.min(h - 1, Math.max(0, Math.round(y * h))) * w + Math.min(w - 1, Math.max(0, Math.round(x * w)))) * 4;
+      const [r, gg, bb] = [px[q] / 255, px[q + 1] / 255, px[q + 2] / 255], l = 0.3 * r + 0.59 * gg + 0.11 * bb;
+      const cold = [0.93, 0.98, 1.07], sat = 0.55;
+      col.set([r, gg, bb].map((v2, k) => Math.min(1, (l + (v2 - l) * sat) * cold[k] * 0.95 + 0.04)).concat(1), i * 4);
+    }
+    return col;
+  }
+}
+
+const OWN_EVERY = 14; // coarse: about 8,000 of the 110,000 points
+
+// The generated faces' skin, by lightness (Charlie, Nov 30): for each band of lightness, the
+// average colour offset (r, g, b minus lightness) across all the template faces, so a
+// visitor's skin can be given the wall's palette while keeping their own lightness. All
+// castes together: the palette never follows a caste. Also the faces' lightness spread.
+const BANDS = 24;
+const lum = (r, g, b) => 0.299 * r + 0.587 * g + 0.114 * b;
+function skinPalette(cols) {
+  const sum = Array.from({ length: BANDS }, () => [0, 0, 0, 0]);
+  let s = 0, s2 = 0, n = 0;
+  for (const col of cols) for (let i = 0; i < col.length; i += 4 * 7) {
+    if (col[i + 3] < 0.9) continue;
+    const L = lum(col[i], col[i + 1], col[i + 2]), b = Math.min(BANDS - 1, Math.floor(L * BANDS));
+    for (let c = 0; c < 3; c++) sum[b][c] += col[i + c] - L;
+    sum[b][3]++; s += L; s2 += L * L; n++;
+  }
+  const off = sum.map((v) => (v[3] ? v.slice(0, 3).map((x) => x / v[3]) : null));
+  for (let b = 0; b < BANDS; b++) if (!off[b]) { // empty bands take the nearest filled one
+    for (let d = 1; d < BANDS; d++) { const o = off[b - d] ?? off[b + d]; if (o) { off[b] = o; break; } }
+  }
+  const mean = s / n;
+  return { off, mean, sd: Math.sqrt(Math.max(0, s2 / n - mean * mean)) };
+}
+
+// The visitor as one of the wall's faces (Charlie, Nov 30: "it doesn't match"): their
+// straight-on shape with the capped feature shift, in the wall faces' picture frame, and
+// their skin from the camera now, warped onto it. The webcam's colour cast is taken out
+// (grey world on the face), their own lightness kept, its contrast brought to the wall
+// faces', and the colour taken from the wall faces' palette at that lightness, with a
+// little of their own left in (lips, eyes). The hairline is read a little inwards.
+// Returns { url (JPEG of the picture), shape (468 x 2 pixels), mini (for the link) } or null.
+FaceCloud.prototype.keptFace = function keptFace(caste = this.caste, share = this.target, { look = true } = {}) {
+  if (WALL_SKIN !== 'own' || !this.ready || !this.world || !this.uv || !this.marks[caste]) return null;
+  const v = this.video, vw = v.videoWidth, vh = v.videoHeight;
+  if (!vw || !vh) return null;
+  const W = PIC_W, H = PIC_H, s3 = keptShape(this.world, this.marks[caste], share * SHIFT_CAP);
+  const dst = new Float32Array(N * 2), src = new Float32Array(N * 2), uv = this.uv;
+  for (let i = 0; i < N; i++) { dst[i * 2] = (s3[i * 3] + 1) * (W / 2); dst[i * 2 + 1] = H / 2 - s3[i * 3 + 1] * (W / 2); }
+  if (this.wallMean) fitTo(dst, this.wallMean); // the stand-ins' size and place; their own proportions inside
+  // read the top of the oval (the hairline) from a little further in, towards the nose
+  const nx = uv[1 * 2] * vw, ny = uv[1 * 2 + 1] * vh, top = new Set(OVAL.filter((i) => dst[i * 2 + 1] < H * 0.3));
+  for (let i = 0; i < N; i++) {
+    const x = uv[i * 2] * vw, y = uv[i * 2 + 1] * vh, k = top.has(i) ? 0.14 : 0;
+    src[i * 2] = x + (nx - x) * k; src[i * 2 + 1] = y + (ny - y) * k;
+  }
+  const frame = new OffscreenCanvas(vw, vh); frame.getContext('2d').drawImage(v, 0, 0);
+  const d = warp(frame, src, dst, this.tris, W, H).getContext('2d').getImageData(0, 0, W, H).data;
+  // the face's own cast and lightness
+  const m = [0, 0, 0]; let n = 0, s = 0, s2 = 0;
+  for (let p = 0; p < W * H; p++) if (d[p * 4 + 3] > 250) { for (let c = 0; c < 3; c++) m[c] += d[p * 4 + c]; n++; }
+  if (n < 500) return null;
+  const grey = (m[0] + m[1] + m[2]) / 3, gain = m.map((x) => grey / Math.max(1, x));
+  for (let p = 0; p < W * H; p++) if (d[p * 4 + 3] > 250) { const L = lum(d[p * 4] * gain[0], d[p * 4 + 1] * gain[1], d[p * 4 + 2] * gain[2]) / 255; s += L; s2 += L * L; }
+  const mean = s / n, sd = Math.sqrt(Math.max(1e-6, s2 / n - mean * mean)), k = Math.min(1.5, Math.max(0.7, this.palette.sd / sd));
+  const out = new ImageData(W, H), o = out.data;
+  for (let p = 0; p < W * H; p++) {
+    const a = d[p * 4 + 3] > 8 ? 1 : 0; // the warp's triangle seams are part-covered: take their colour, not the ground's
+    const rgb = [0, 1, 2].map((c) => (d[p * 4 + c] * gain[c]) / 255), L0 = lum(...rgb);
+    const L = Math.min(1, Math.max(0, mean + (L0 - mean) * k)); // their lightness, the wall's contrast
+    const off = this.palette.off[Math.min(BANDS - 1, Math.floor(L * BANDS))];
+    for (let c = 0; c < 3; c++) {
+      const col = L + off[c] + (rgb[c] - L0) * 0.3;
+      o[p * 4 + c] = Math.round(Math.min(1, Math.max(0, col)) * 255 * a + 238 * (1 - a)); // on the wall faces' pale ground
+    }
+    o[p * 4 + 3] = 255;
+  }
+  // the stand-ins' rendered look on top (offspring.js RENDERED): waxy skin, lit from the upper left, sheen and rim
+  if (look) renderedLook(o, Uint8Array.from({ length: W * H }, (_, p) => (d[p * 4 + 3] > 8 ? 1 : 0)), dst, this.tris, this.verts, W, H);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').putImageData(out, 0, 0);
+  return { url: cv.toDataURL('image/jpeg', 0.88), shape: dst, mini: packFace(dst, { d: o, w: W, h: H }) };
+};
+
+// Landmarks that hold still whatever the face does: eye corners, nose bridge and tip, mouth
+// corners, chin, cheek edges.
+const STEADY = [33, 133, 362, 263, 168, 6, 1, 4, 61, 291, 152, 234, 454];
+// Moves, turns and scales shape (468 x 2, in place) to sit on target as closely as it can
+// on the steady landmarks: a similarity (no stretching), so the face keeps its proportions.
+export function fitTo(shape, target, idx = STEADY) {
+  const c = (P) => [0, 1].map((k) => idx.reduce((s, i) => s + P[i * 2 + k], 0) / idx.length);
+  const [sx, sy] = c(shape), [tx, ty] = c(target);
+  let a = 0, b = 0, ss = 0;
+  for (const i of idx) {
+    const x = shape[i * 2] - sx, y = shape[i * 2 + 1] - sy, u = target[i * 2] - tx, v = target[i * 2 + 1] - ty;
+    a += x * u + y * v; b += x * v - y * u; ss += x * x + y * y;
+  }
+  const k = Math.hypot(a, b) / ss, th = Math.atan2(b, a), cs = Math.cos(th) * k, sn = Math.sin(th) * k;
+  for (let i = 0; i < N; i++) {
+    const x = shape[i * 2] - sx, y = shape[i * 2 + 1] - sy;
+    shape[i * 2] = tx + cs * x - sn * y; shape[i * 2 + 1] = ty + sn * x + cs * y;
+  }
+  return shape;
 }

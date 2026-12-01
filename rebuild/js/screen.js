@@ -5,7 +5,7 @@
 import { FACE_BLEND, CASTES } from './castes.js';
 import { TESTS_UI } from './tests.js';
 import { CONFIG, WALL_FACES } from './config.js';
-import { profileLink, qrSvg } from './qr.js';
+import { profileLink, qrSvg, qrCells, QR_PX } from './qr.js';
 
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -31,6 +31,9 @@ export class Screen {
     eye?.attach($('.pane.you', root), $('.facebox', root));
     bus.on('stage', (s) => this.onStage(s));
     bus.on('guess', (g) => this.onGuess(g));
+    // the small copy of the wall's face, for the take-home link (miniface.js)
+    bus.on('face.kept', ({ mini = null }) => { this.mini = mini; });
+    bus.on('stage', (s) => { if (s.stage === 'idle') this.mini = null; });
     bus.on('say', ({ text }) => this.say(text));
   }
 
@@ -79,7 +82,7 @@ export class Screen {
     show('.task', s.stage === 'task');
     show('.proof', s.stage === 'proof');
     show('.caption', s.stage !== 'proof'); // the proof panel carries the spoken line
-    show('.takeaway', s.stage === 'wipe' && !!s.outcome && !s.endedBy); // STOP keeps nothing, gives nothing
+    show('.takeaway', s.stage === 'wipe' && !!s.outcome && (!s.endedBy || s.endedBy === 'erase')); // STOP keeps nothing, gives nothing; erasing the wall face still gives the profile
     if (['idle', 'seen', 'consent', 'you', 'wipe'].includes(s.stage)) this.setBlend(0, null);
     if (['sorted', 'task'].includes(s.stage)) this.setBlend(FACE_BLEND[s.verdict.caste], s.verdict.caste);
     if (s.stage === 'proof' && s.outcome) this.setBlend(FACE_BLEND[s.outcome.to], s.outcome.to);
@@ -109,8 +112,9 @@ export class Screen {
   }
 
   takeaway(s) {
-    const link = profileLink(s, this.profileBase);
-    $('.takeaway .qr', this.root).innerHTML = qrSvg(link);
-    $('.plink', this.root).href = this.previewBase ? profileLink(s, this.previewBase) : link;
+    const link = profileLink(s, this.profileBase, this.mini);
+    const svg = qrSvg(link), box = $('.takeaway .qr', this.root), px = `${Math.max(132, Math.round(qrCells(svg) * QR_PX))}px`;
+    box.innerHTML = svg; box.style.width = box.style.height = px; // big enough to scan, whatever the link holds
+    $('.plink', this.root).href = this.previewBase ? profileLink(s, this.previewBase, this.mini) : link;
   }
 }

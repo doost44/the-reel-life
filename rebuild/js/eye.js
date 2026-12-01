@@ -30,11 +30,17 @@ export class Eye {
     this.clear();
     bus.on('stage', (s) => {
       this.stage = s.stage;
-      // the wall's picture of the visitor: points in the caste face's skin (dots if there's no cloud)
+      // the wall's version of the visitor: one of its faces, made from theirs (cloud.keptFace:
+      // a picture and a shape the wall draws as dots, and a small copy for the take-home link);
+      // with ?wallskin=caste, or no cloud, a flat picture as before
       if (['sorted', 'proof'].includes(s.stage) && this.lastFace) {
-        const caste = s.stage === 'proof' ? s.outcome?.to : s.verdict?.caste;
-        const url = this.cloud?.ready ? this.cloud.portrait(caste, FACE_BLEND[caste] ?? 1) : null;
-        this.bus.emit('face.kept', { url: url ?? this.sketch(this.lastFace) });
+        const caste = s.stage === 'proof' ? s.outcome?.to : s.verdict?.caste, share = FACE_BLEND[caste] ?? 1;
+        const kept = this.cloud?.ready ? this.cloud.keptFace(caste, share) : null;
+        if (kept) this.bus.emit('face.kept', { url: kept.url, shape: Array.from(kept.shape, (v) => Math.round(v * 10) / 10), mini: kept.mini });
+        else {
+          const url = this.cloud?.ready ? this.cloud.portrait(caste, share) : null;
+          this.bus.emit('face.kept', { url: url ?? this.sketch(this.lastFace) });
+        }
       }
       if (['wipe', 'reset', 'idle'].includes(s.stage)) this.clear();
       if (['reset', 'idle'].includes(s.stage)) this.cloud?.reset();
@@ -95,7 +101,7 @@ export class Eye {
     this.setStatus('starting');
     try {
       if (!navigator.mediaDevices) throw new Error('the camera needs this page opened from localhost or https');
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: 'user' }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false }); // wide: most webcams see more of the room at 16:9 (Charlie, Nov 30)
       this.video = document.createElement('video');
       Object.assign(this.video, { muted: true, playsInline: true, srcObject: stream });
       await this.video.play();
@@ -106,6 +112,8 @@ export class Eye {
       const options = (delegate) => ({
         baseOptions: { modelAssetPath: `${base}/${CONFIG.faceModel}`, delegate },
         runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true,
+        // hold on to the face through bigger turns and near the frame's edges (defaults are 0.5)
+        minFaceDetectionConfidence: 0.3, minFacePresenceConfidence: 0.3, minTrackingConfidence: 0.3,
       });
       try { this.landmarker = await FaceLandmarker.createFromOptions(files, options('GPU')); }
       catch { this.landmarker = await FaceLandmarker.createFromOptions(files, options('CPU')); }

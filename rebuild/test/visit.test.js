@@ -146,3 +146,35 @@ test('a visitor who shows nothing is nudged, then guessed', () => {
   assert.equal(visit.stage, 'sorted');
   assert.equal(visit.verdict.caste, 'Epsilon');
 });
+
+// Charlie, Nov 30: the wall keeps the visitor unless they press STOP during the wipe.
+function toWipe() {
+  const r = rig();
+  r.bus.emit('person.seen'); r.wait(5); r.bus.emit('phone.placed');
+  for (const x of VISITORS.Gamma) r.bus.emit('reel.ended', x);
+  r.wait(6); r.bus.emit('task.done', { passed: true, proof: 'ok.' }); r.wait(6);
+  assert.equal(r.visit.stage, 'wipe');
+  return r;
+}
+
+test('STOP during the wipe erases the face from the wall, and the wipe runs on', () => {
+  const { bus, visit, wait } = toWipe();
+  const seen = []; bus.on('stage', (s) => seen.push(s));
+  assert.match(visit.line(), /Press STOP to erase your face/);
+  bus.emit('stop');
+  assert.equal(visit.stage, 'wipe');
+  assert.equal(seen.at(-1).endedBy, 'erase');
+  assert.match(seen.at(-1).line, /Erased/);
+  bus.emit('stop'); // a second press changes nothing
+  assert.equal(visit.endedBy, 'erase');
+  wait(12 + 3 + 1);
+  assert.equal(visit.stage, 'idle');
+});
+
+test('without STOP the wipe keeps the face (no erase)', () => {
+  const { bus, visit, wait } = toWipe();
+  const seen = []; bus.on('stage', (s) => seen.push(s));
+  wait(12 + 3 + 1);
+  assert.ok(seen.every((s) => s.endedBy !== 'erase'));
+  assert.equal(visit.stage, 'idle');
+});

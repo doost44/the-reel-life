@@ -12,10 +12,21 @@
 // The wall for the room, on the second monitor or projector. It mirrors the
 // exhibit's visit over a BroadcastChannel (same browser or Electron app, one laptop).
 import { Bus } from './js/bus.js';
-import { Wall } from './js/wall.js';
+import { Wall, clearWall } from './js/wall.js';
+import { WallCloud } from './js/wallcloud.js';
 import { CONFIG } from './js/config.js';
 const bus = new Bus();
-new Wall(document.getElementById('wall'), bus);
+// ?clearwall empties the saved visitors (the end of the show), then loads the plain wall
+if (new URLSearchParams(location.search).has('clearwall')) { clearWall(); location.replace(location.pathname); }
+// this screen keeps the visitors between reloads; the sim's inline copy of the wall doesn't
+new Wall(document.getElementById('wall'), bus, { persist: true });
+// the stand-in faces as swaying dot clouds; if that fails, the pictures stay
+const cloud = new WallCloud(document.getElementById('wall'));
+cloud.start().catch((e) => console.warn('wall cloud off:', e));
+// ?test: picture the wall at each stage of a recorded walkthrough (exhibit.html?test)
+if (new URLSearchParams(location.search).has('test')) {
+  import('./js/testmode.js').then(({ startWallTest }) => startWallTest({ root: document.getElementById('wall'), cloud }));
+}
 
 // Fit the whole wall to the screen: every column (the longest plus your tile) and the
 // Invalid strip show without scrolling, whatever the projector's shape. Each caste is
